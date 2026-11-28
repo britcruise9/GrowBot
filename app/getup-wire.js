@@ -31,7 +31,7 @@
     if(lo>=hi)throw Error("invalid_servo_band");
     return [lo,hi];
   }
-  function select(body,source,mode,bench){
+  function select(body,source,mode,bench,tallPose){
     var band=bodyBand(body,mode),src=snapshot(source),cal=snapshot(src);
     cal.L_SIGN=-1;cal.R_SIGN=-1;cal.gain=.99;cal.turn=0;
     var neutral=_recServo([0,0],cal),foldRaw=_recServo(_recJoints(0),cal);
@@ -41,9 +41,13 @@
       foldRaw:foldRaw,fold:foldRaw.map(function(v){return Math.max(band[0],Math.min(band[1],v));})};
     if(bench===true){
       // Same commanded STAND_TALL 50/130 and trim-once frame as the ordinary agent rest.
-      var tall=[Math.round(50+cal.L_OFF),Math.round(130+cal.R_OFF)];
+      // 1116 bench: a host's own tall stance (the page's ?tall=N, l=N r=180-N) replaces 50/130; kept on the
+      // selection (tallPose) so unchanged() reads the same one back. No pose, or 50/130: as before, no new key.
+      var tp=tallPose&&number(tallPose.l,0,180)&&number(tallPose.r,0,180)&&!(tallPose.l===50&&tallPose.r===130)?tallPose:null;
+      var tall=[Math.round((tp?tp.l:50)+cal.L_OFF),Math.round((tp?tp.r:130)+cal.R_OFF)];
       if(tall.some(function(v){return v<band[0]||v>band[1];}))throw Error("outside_band");
       out.tall=Object.freeze(tall);
+      if(tp)out.tallPose=Object.freeze({l:tp.l,r:tp.r});
     }
     /* Caller/UI cannot mutate the active mapping after admission. */
     Object.freeze(src.IMU_SIGN);Object.freeze(cal.IMU_SIGN);Object.freeze(src);Object.freeze(cal);
@@ -51,7 +55,7 @@
     return Object.freeze(out);
   }
   function unchanged(selection,body,source,mode){
-    try{return JSON.stringify(selection)===JSON.stringify(select(body,source,mode,!!selection.tall));}catch(e){return false;}
+    try{return JSON.stringify(selection)===JSON.stringify(select(body,source,mode,!!selection.tall,selection.tallPose));}catch(e){return false;}
   }
   function _recSmooth(t){ t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); }
   function _recJoints(cycle){ var p=REC_RECIPE, t=Math.abs(cycle), h=t<1?-p.amplitude:t<2?-p.amplitude*(1-_recSmooth(t-1)):0; return [h,-h]; }
@@ -75,7 +79,36 @@
   Engine.prototype.tick=function(now,hold){return _recTick(this,now,hold);};
   /* Preview uses a measured gravity sign, in stock phone coordinates. It has no learned-up
      history from the agent origin. Unlike the agent, unknown sensors always refuse a start. */
+  // Explicit bench-only gravity samples retain missing gyro/linear values as null.
+  // They measure tilt and acceleration, not yaw or whether someone holds the body.
+  function gravitySample(s){return !!(s&&s.sensorMode==='gravity-only'&&
+    [s.t,s.x,s.y,s.z].every(finite)&&sign(s.sign)&&
+    [s.a,s.b,s.g].every(function(v){return v===null||finite(v);})&&
+    (s.linear===null||finite(s.linear)&&s.linear>=0));}
+  function gravityPosture(samples,now,since){
+    var from=Math.max(now-1000,finite(since)?since:-Infinity),w=samples.filter(function(s){return s&&finite(s.t)&&s.t>=from&&s.t<=now;}),
+      n=w.length,first=w[0],last=w[n-1],reason='',moving=false,mixed=false,kind='',bad=0,sgn=0,mag=null,prev=null;
+    w.forEach(function(s){
+      if(!gravitySample(s)){reason=reason||'invalid_sample';return;}
+      if(prev&&(s.t<=prev.t||s.t-prev.t>250))reason=reason||(s.t<=prev.t?'non_monotonic_time':'sample_gap');
+      if(sgn&&sgn!==s.sign)reason=reason||'sign_changed';sgn=s.sign;prev=s;
+      var m=Math.hypot(s.x,s.y,s.z),active=(s.linear!==null&&s.linear>=2.5)||
+        [s.a,s.b,s.g].reduce(function(a,v){return a+(v===null?0:Math.abs(v));},0)>30||
+        Math.hypot(s.x-first.x,s.y-first.y,s.z-first.z)>1.2;
+      if(m<8.3||m>11.3){reason=reason||'gravity_magnitude';mag=m;}
+      var k=s.y>=5.5?'up':s.z>=6?'screen_up':s.z<=-6?'screen_down':Math.abs(s.x)>=6?'side':'slant';
+      if(active)moving=true;if(kind&&kind!==k)mixed=true;kind=k;
+      if(active||m<8.3||m>11.3||k!=='up')bad++;
+    });
+    var age=last?now-last.t:null,span=n?last.t-first.t:0;
+    if(reason||n<5||age>250||span<800){kind='unknown';reason=reason||(n<5?'sample_count':age>250?'sample_stale':'sample_span');}
+    else if(moving)kind='moving';else if(mixed)kind='mixed';
+    return {kind:kind||'unknown',upright:kind==='up'?1:/^(screen_up|screen_down|side|slant)$/.test(kind)?0:-1,
+      n:n,reason:reason||(moving?'moving':mixed?'mixed':''),age:age,span:span,magnitude:mag,bad:bad,
+      soft:!reason&&n>=5&&age<=250&&span>=800,sensorMode:'gravity-only'};
+  }
   function posture(samples,now,since){
+    if(Array.isArray(samples)&&finite(now)&&samples.some(function(s){return s&&s.sensorMode==='gravity-only'&&finite(s.t)&&s.t>=Math.max(now-1000,finite(since)?since:-Infinity)&&s.t<=now;}))return gravityPosture(samples,now,since);
     var from=Math.max(now-1000,finite(since)?since:-Infinity),last=-Infinity,first=null,n=0,kind="",mixed=false,moving=false,sgn=0,invalid=false,hard=false,bad=0,reason="",magnitude=null;
     if(!Array.isArray(samples)||!finite(now))return {kind:"unknown",upright:-1,n:0,bad:0,soft:false};
     samples.forEach(function(s){
@@ -104,5 +137,5 @@
   }
   TallEngine.prototype.tick=function(now,hold){var out=this.base.tick(now,hold),s=this.selection,f=_recSmooth((now-this.start-2500)/600);
     ["sent","desired","raw"].forEach(function(key){out[key]=out[key].map(function(v,i){return v+(s.tall[i]-s.neutral[i])*f;});});return out;};
-  root.GBGetupWire={VERSION:VERSION,BODY_ID:BODY_ID,TICK_MS:40,SECONDS:5,select:select,unchanged:unchanged,Engine:Engine,TallEngine:TallEngine,posture:posture};
+  root.GBGetupWire={VERSION:VERSION,BODY_ID:BODY_ID,TICK_MS:40,SECONDS:5,select:select,unchanged:unchanged,Engine:Engine,TallEngine:TallEngine,gravitySample:gravitySample,posture:posture};
 })(typeof window!=="undefined"?window:this);

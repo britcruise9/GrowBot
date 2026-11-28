@@ -8,7 +8,7 @@ Thanks for wanting to help build GrowBot. This project runs on a small amount of
 - Keep pull requests small. Aim for about 300 lines or less. Big PRs are hard to review and slow everyone down. If a change is genuinely large, open an issue first so we can talk about how to split it.
 - Open an issue before starting anything big, so we don't both build the same thing or head in a direction that won't merge.
 - Be kind and specific in reviews. "This breaks on an empty list at line 42" helps. "Fix this" does not.
-- `app/` is a read-only copy of the live app and gets replaced on every snapshot, so a PR against it would be overwritten. Open an issue or post in Discord instead, and I'll fix it at the source.
+- `app/` is a read-only copy of the live app and gets replaced on every snapshot, so a PR against it can't be merged as is. A PR here is fine as a way to show the change; I'll make it at the source, credit you and close the PR when it is live. An issue or a Discord post works too.
 
 ## Licensing your contribution
 

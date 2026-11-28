@@ -26,10 +26,30 @@ var BROWSER_CLOCK = {
 export var TRIM_MAX = 20;
 export function clampTrim(v) { v = Math.round(+v || 0); return Math.max(-TRIM_MAX, Math.min(TRIM_MAX, v)); }
 
+/* 1113 LEG CHECK (Brit): before the trim, three taps show the plugs are right. The robot lies face down, batteries
+   toward the person, so its left leg is on their left. Each check is ONE gesture-lane act in commanded servo degrees,
+   the lane and the space of the app's own STAND_TALL 50/130 and lie-down fold 130/50: the trims on screen are added
+   (wire = clamp(commanded + trim, 0..180), as the app's body adds them at send time), no L_SIGN/R_SIGN (the gesture
+   lane has none), and gb_walk_cal.SWAP is applied by relay-transport at the wire, exactly as for the trim hold and
+   every app move. Nothing here reads or writes SWAP, signs or trims.
+     L / R: that leg 90 > 60 > 120 > 60 > 120 > 90 (the firmware's power-up check), the other leg held at 90.
+     away:  both legs glide to 130 / 50, hold 2 s, and back to 90. 130 / 50 is the fold, toward the camera end (the
+            get-up's first sweep, getup-wire.js, is the same side: l above 90, r below), so AWAY from the batteries;
+            STAND_TALL 50 / 130 is the mirror, toward them.
+   The first frame is 90 + trim: the chip snaps a cold start's first frame, so it lands where the hold would. The chip
+   lets go 300 ms after the last frame by itself; the page also sends stop when the check is over, and on Let go, a
+   hidden page or a new Connect, as for the hold. */
+var CHECKS = {
+  L: [[90, 90, 500], [60, 90, 300], [120, 90, 300], [60, 90, 300], [120, 90, 300], [90, 90, 300]],
+  R: [[90, 90, 500], [90, 60, 300], [90, 120, 300], [90, 60, 300], [90, 120, 300], [90, 90, 300]],
+  away: [[90, 90, 500], [130, 50, 800], [130, 50, 2000], [90, 90, 800]]
+};
+var CHECK_SLACK = 1000;   // the page's stop waits this long after the last frame, for the link's delay
+
 export function createTrimmer(o) {
   var clock = o.clock || BROWSER_CLOCK, rate = o.rate || 60, idleMs = o.idleMs || 60000, glideMs = o.glideMs || 1500;
-  var st = { L: 0, R: 0, holding: false, engaging: false, seen: false }, pump = null, cur = null, idle = null, engageT = null;
-  function snapshot() { return { L: st.L, R: st.R, holding: st.holding, engaging: st.engaging, seen: st.seen }; }
+  var st = { L: 0, R: 0, holding: false, engaging: false, seen: false, checking: '' }, pump = null, cur = null, idle = null, engageT = null, chk = null;
+  function snapshot() { return { L: st.L, R: st.R, holding: st.holding, engaging: st.engaging, seen: st.seen, checking: st.checking }; }
   function paint() { if (o.paint) o.paint(snapshot()); }
   function say(t, cls) { if (o.say) o.say(t, cls || ''); }
   function target() { return { l: 90 + st.L, r: 90 + st.R }; }
@@ -49,6 +69,8 @@ export function createTrimmer(o) {
     if (!o.online()) { say(o.offlineText ? o.offlineText() : 'I can’t reach your robot. Is it switched on?', 'bad'); return false; }
     armIdle();
     if (st.holding || st.engaging) return true;
+    if (chk !== null) { clock.clearTimeout(chk); chk = null; }   // a running check: this act replaces it on the chip
+    st.checking = '';
     st.engaging = true;
     var t = target();
     o.body().act([{ l: t.l, r: t.r, ms: glideMs }], 'replace');   // a gentle glide in, then the stream holds
@@ -61,15 +83,32 @@ export function createTrimmer(o) {
     paint();
     return true;
   }
-  function letGo() {
-    var was = st.holding || st.engaging;
+  function quiet() {   // ends the hold and any check here, sends nothing
+    var was = st.holding || st.engaging || !!st.checking;
     if (engageT !== null) { clock.clearTimeout(engageT); engageT = null; }
     if (pump !== null) { clock.clearInterval(pump); pump = null; }
     if (idle !== null) { clock.clearTimeout(idle); idle = null; }
-    st.holding = false; st.engaging = false; cur = null;
+    if (chk !== null) { clock.clearTimeout(chk); chk = null; }
+    st.holding = false; st.engaging = false; st.checking = ''; cur = null;
+    return was;
+  }
+  function letGo() {
+    var was = quiet();
     var b = o.body(); if (was && b && b.ready) b.stop();
     paint();
     return was;
+  }
+  function check(kind) {   // 'L', 'R' or 'away', see CHECKS
+    if (!Object.prototype.hasOwnProperty.call(CHECKS, kind)) return false;
+    if (!o.online()) { say(o.offlineText ? o.offlineText() : 'I can’t reach your robot. Is it switched on?', 'bad'); return false; }
+    quiet();   // a hold or an earlier check ends here; the act below replaces it on the chip
+    var L = st.L, R = st.R, ms = 0, deg = function (v) { return Math.max(0, Math.min(180, Math.round(v))); };
+    var steps = CHECKS[kind].map(function (f) { ms += f[2]; return { l: deg(f[0] + L), r: deg(f[1] + R), ms: f[2] }; });
+    st.checking = kind;
+    o.body().act(steps, 'replace');
+    chk = clock.setTimeout(function () { chk = null; if (!st.checking) return; st.checking = ''; var b = o.body(); if (b && b.ready) b.stop(); paint(); }, ms + CHECK_SLACK);
+    paint();
+    return true;
   }
   function nudge(k, d) {
     if (k !== 'L' && k !== 'R') return false;
@@ -86,7 +125,7 @@ export function createTrimmer(o) {
   }
   function load() { letGo(); st.seen = false; var t = o.read() || {}; st.L = clampTrim(t.L); st.R = clampTrim(t.R); paint(); }
   load();
-  return { hold: hold, letGo: letGo, nudge: nudge, save: save, load: load, state: snapshot };
+  return { hold: hold, letGo: letGo, nudge: nudge, save: save, load: load, state: snapshot, check: check };
 }
 export function fmt(v) { return (v > 0 ? '+' : '') + v + '°'; }
 

@@ -80,12 +80,19 @@
   /* Net turn observer (bench-only until 1014): project angular velocity onto gravity so pitch/roll rocking
      is not mistaken for room yaw. Evaluate real sensor timestamps, never repeated controller
      ticks. Run averages in the 1008 journal are not validation of this 1.5 s threshold. */
-  function StallWatch(){this.rows=[];this.triggered=false;}
+  /* 1122 (tester ?shortesc=1 in next.html): a caller may pass {settleMs,windowMs}, so a short stuck spin can decide sooner.
+     No options (every other caller) = the 1014 values, 1000 ms settle and a 1500 ms window, and the same arithmetic.
+     Threshold and every validity gate below are the same for any window. */
+  function StallWatch(o){
+    var s=o&&o.settleMs,w=o&&o.windowMs;this.rows=[];this.triggered=false;
+    this.settleMs=typeof s==="number"&&isFinite(s)&&s>=0&&s<=5000?s:1000;
+    this.windowMs=typeof w==="number"&&isFinite(w)&&w>=400&&w<=5000?w:1500;
+  }
   StallWatch.prototype.reset=function(){this.rows=[];};
   StallWatch.prototype.tick=function(s,now,elapsed){
     if(this.triggered)return null;
     var fields=s&&[s.t,s.a,s.b,s.g,s.x,s.y,s.z,s.linear],valid=fields&&fields.every(function(v){return typeof v==="number"&&isFinite(v);});
-    if(!valid||elapsed<1000||now<s.t||now-s.t>100||s.linear>=11){this.reset();return null;}
+    if(!valid||elapsed<this.settleMs||now<s.t||now-s.t>100||s.linear>=11){this.reset();return null;}
     var m=Math.sqrt(s.x*s.x+s.y*s.y+s.z*s.z);
     /* Only a supported stock upright frame may request bigger steps, never a side/back fall.
        This is not a held detector. Default on since 1014 after a supervised bench, not a multi-kit validation. */
@@ -94,18 +101,19 @@
     if(last&&s.t===last.t)return null;
     if(last&&(s.t<last.t||s.t-last.t>100))this.reset();
     this.rows.push({t:s.t,r:rate,x:s.x,y:s.y,z:s.z});
-    while(this.rows.length>1&&this.rows[1].t<=s.t-1500)this.rows.shift();
-    var first=this.rows[0],span=s.t-first.t;if(span<1500)return null;
+    var W=this.windowMs;
+    while(this.rows.length>1&&this.rows[1].t<=s.t-W)this.rows.shift();
+    var first=this.rows[0],span=s.t-first.t;if(span<W)return null;
     var angle=0,g=[0,0,0];for(var i=1;i<this.rows.length;i++){
-      var a=this.rows[i-1],b=this.rows[i],from=Math.max(a.t,s.t-1500),frac=(from-a.t)/(b.t-a.t),r0=a.r+(b.r-a.r)*frac;
+      var a=this.rows[i-1],b=this.rows[i],from=Math.max(a.t,s.t-W),frac=(from-a.t)/(b.t-a.t),r0=a.r+(b.r-a.r)*frac;
       angle+=(r0+b.r)*.5*(b.t-from)/1000;
-      ["x","y","z"].forEach(function(k,j){var v=a[k]+(b[k]-a[k])*frac;g[j]+=(v+b[k])*.5*(b.t-from)/1500;});
+      ["x","y","z"].forEach(function(k,j){var v=a[k]+(b[k]-a[k])*frac;g[j]+=(v+b[k])*.5*(b.t-from)/W;});
     }
     var gm=Math.sqrt(g[0]*g[0]+g[1]*g[1]+g[2]*g[2]);
     if(gm<8.3||gm>11.3||g[1]<5.5||Math.abs(g[0])/gm>Math.sin(35*Math.PI/180)||g[2]<0)return null;
-    var net=Math.abs(angle)/1.5;
+    var net=Math.abs(angle)/(W/1000);
     if(net>=10)return null;
-    this.triggered=true;return {windowMs:1500,netDegPerSec:net,samples:this.rows.length,threshold:10,gravityMean:g};
+    this.triggered=true;return {windowMs:W,netDegPerSec:net,samples:this.rows.length,threshold:10,gravityMean:g};
   };
   function load(dir,fetcher,cryptoApi){
     var m=models[dir];if(!m)return Promise.reject(Error("unknown spin direction"));

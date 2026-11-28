@@ -3,7 +3,7 @@ var _vmUiSeq=0, _vmUiJob=null, _vmUiTimer=null, _vmUiNode=null, _vmUiOsc=null, _
 var _vmUiEarUntil=0, _vmUiEarBefore=0, _vmUiTurn=null, _vmWaitTurn=null, _vmUiPhase="";
 var _vmResultRetry=null, _vmResultHumanSeq=0;
 function vmUiLive(c){ return !!(c&&c===_vmUiTurn&&vmAlive(null,c)&&c.flight===(typeof _flightGen==="number"?_flightGen:0)&&c.activity===(typeof actGen==="number"?actGen:0)); }
-function vmUiContext(c){ if(c&&c!==_vmUiTurn){vmCancelResultRetry("turn");vmClearReplyRetry();} if(c&&!c.uiJob)c.uiJob="look-"+(++_vmUiSeq); if(c){c.resultHumanSeq=_vmResultHumanSeq;c.resultLangEpoch=typeof _langEpoch==="number"?_langEpoch:0;c.flight=typeof _flightGen==="number"?_flightGen:0;c.activity=typeof actGen==="number"?actGen:0;_vmUiTurn=c;} return c; }
+function vmUiContext(c){ if(c&&c!==_vmUiTurn){vmCancelResultRetry("turn");vmClearReplyRetry();vmShowHide();} if(c&&!c.uiJob)c.uiJob="look-"+(++_vmUiSeq); if(c){c.resultHumanSeq=_vmResultHumanSeq;c.resultLangEpoch=typeof _langEpoch==="number"?_langEpoch:0;c.flight=typeof _flightGen==="number"?_flightGen:0;c.activity=typeof actGen==="number"?actGen:0;_vmUiTurn=c;} return c; }
 /* Foreground acknowledgement is not a claim that visual work has started. Never restore old speech. */
 function vmTurnBegin(c,lang){ if(!c)return;c.replyLang=lang;if(!c.user||!vmUiLive(c))return;
   _vmWaitTurn=c;$("say").textContent="Thinking…";
@@ -35,6 +35,18 @@ function vmResultDelivery(v,state,reason){
   v.r.delivery={caption:true,speech:state};
   reason=/^(none|stale|human|pending|thinking|language|muted|vad|recording|transcribing|hold|words|unavailable|replaced|turn|new_hold|expired|stopped|disposed)$/.test(reason||"none")?(reason||"none"):"stale";
   if(typeof logEv==="function")logEv("visual_memory_delivery",{outcome:vmOutcome(v.r.status),caption:true,speech:state,reason:reason||"none"});
+  if((state==="caption_only"||state==="discarded")&&/^(human|pending|vad|recording|transcribing|new_hold)$/.test(reason))vmUnrecordResult(v.c,v.text);
+}
+/* 1114 F4 r2: a result line held back because the person was talking (shown only, or its wait dropped by new talk) is taken
+   back out of the trace vmRecordResult wrote it into, so his memory does not say he said it, the same rule as a held reply.
+   Muted, another language or no voice keep it (the caption is his voice then, as for replies). Only an exact match is undone:
+   the words that stood before it stay, and an empty trace goes back to the "(stayed quiet)" it already uses. No new words. */
+function vmUnrecordResult(c,text){
+  if(!c||!text)return;
+  if(c.pendingTrace===String(text)){c.pendingTrace=null;return;}
+  if(!c.trace||c.trace.a!==String((c.spokenWords?c.spokenWords+" ":"")+text).replace(/\s+/g," "))return;
+  c.trace.a=String(c.spokenWords||"").replace(/\s+/g," ")||"(stayed quiet)";
+  try{if(typeof saveSoul==="function"&&typeof _live!=="undefined"&&_live)saveSoul(_live);}catch(e){}
 }
 function vmCancelResultRetry(reason){
   var v=_vmResultRetry;if(!v)return;
@@ -86,6 +98,7 @@ function vmDeliverResultVoice(r,c,text){
   },deadline-now);
 }
 function vmCancelResultVoice(){
+  vmShowHide();
   vmCancelResultRetry("stale");
   /* Only a visual confirmation owns this guard. Ordinary replies are never cancelled here. */
   if(typeof _sayQ!=="undefined"&&_sayQ&&_sayQ.guard&&_sayQ.guard.vmResult&&!_sayQ.guard())_sayQ=null;
@@ -488,7 +501,113 @@ function vmPublishResult(r,c){
     vmTurnEnd(c);$("say").classList.remove("thinking");$("say").textContent=text;
     /* This is already delivered evidence, not a request for a second thought to announce it. */
     vmDeliverResultVoice(r,c,text);
+    try{vmShowPicture(r,c);}catch(e){}
   }
+}
+/* 1114 SHOW THE PICTURE (a builder asked to see what he remembers; for everyone since 11-27, Brit). On a person's turn the
+   newest saved view of each memory sits in a small frame in the middle of the screen (1116, Brit: not over his eyes) for
+   7 seconds under "my memory of <name>".
+   11-27 (Brit: "make it not super strict so if i say 'remember what' or 'recall' or 'what did you see' some kind of very
+   general instruction should unlock it showing the image. anytime reasonable"), two ways in:
+   A. ANY MEMORY ANSWER SHOWS (vmShowPicture, from vmPublishResult once the result words are on their way). A result on
+      an asked turn that cites saved memories shows them: a recall, compare or check answer whatever the verdict
+      (compared, possible_match, insufficient_view), and a save, an extra view, a rename or an "already saved" so the
+      person sees what he kept (VM_SHOW_STATUS). Never a failure, refusal, cancel or forget (those cite nothing kept).
+   B. WORDS UNLOCK IT (vmShowWords, from vmAfterTurn once that turn's reply is on its way). When A showed nothing on a
+      turn with the person's own words, and those words ask about his memory or what he saw (VM_SHOW_ASK: remember,
+      recall, recognise, memory, saw, seen, did you see, show me, picture, photo, pic, what does/did X look like), the
+      memories they name show (vmNameHeard, the forget rule's own name test), or with none named the ones with the
+      newest views. "show me" alone or with a memory ("show me the mug") asks; "show me how/where/a trick/your dance/
+      what you can do" is a command for his body and does not (review 11-27). Not when they ask him not to
+      (VM_SHOW_NOT: "don't remember", "stop showing") or carry a forget verb (vmForgetAsk). Not when they ask him to
+      KEEP something (review 11-27: a failed "remember this" showed three unrelated memories under "I need a clearer
+      view"): never after that turn's save, naming, forget or the Visual memories dialog (VM_SHOW_OWN; A shows a save
+      that worked) or a save cut short (vmLateLost), and never for "remember this/that/it/to/my/me/the/a ..." or
+      "take/save/keep/snap a picture" unless a saved name is in their words (VM_SHOW_SAVE: "do you remember my mug?"
+      still shows the mug). English first. The words decide only whether a picture shows, nothing else. Once per
+      turn; never on a turn nobody spoke (ticks, beats, dreams, R1 turns), never while he dreams.
+   Up to three memories (VM_SHOW_MAX); with more, the three with the newest saved views. Never with visual memory off or
+   under the previous creature's hold (vmOn), never on a stale turn, and a picture still being read when a dream begins
+   never appears. It goes sooner on a tap anywhere, a new turn, any human input, a hidden page or any other
+   invalidation (vmUiContext and vmCancelResultVoice call vmShowHide); a picture still being read then never appears. The frame takes no touches (pointer-events:none; the tap is heard on the document
+   and never stopped). The image is a data URL made in memory from the saved view, as "my last look" does: never fetched,
+   never stored, never logged. One coded row, vm_show {n,kind,by}: a count, a kind and which way in (result or words), no
+   name, no picture. No prompt word, no new words and no brain call: the words are the reply he was already giving.
+   For everyone since 11-27 (Brit: "turn that on for all please!"; it was ?showpic=1 testers only), so it is on by default.
+   ?showpic=0 is the per-phone opt-out: it keeps gb_showpic "0", so it stays off on that phone. ?showpic=1 keeps "1"
+   (the old testers stay on). No key or any kept value but "0" is on; any other ?showpic value is ignored.
+   Storage that throws is on unless this load says ?showpic=0. Read once at load. Off (an opted-out phone):
+   vmShowPicture, vmShowWords and vmShowHide return at their first test; no element, no row, no read. */
+var VM_SHOWPIC=(function(){ var q=null; try{ q=new URLSearchParams(location.search).get("showpic"); }catch(e){}
+  if(q==="1"){ try{ localStorage.setItem("gb_showpic","1"); }catch(e){} return 1; }
+  if(q==="0"){ try{ localStorage.setItem("gb_showpic","0"); }catch(e){} return 0; }
+  try{ return localStorage.getItem("gb_showpic")==="0"?0:1; }catch(e){ return 1; } })();
+var VM_SHOW_MS=7000, VM_SHOW_MAX=3, VM_SHOW_TAPS=["touchstart","mousedown","pointerdown"];
+var VM_SHOW_STATUS=["compared","possible_match","insufficient_view","saved","renamed","already_saved"];
+var VM_SHOW_ASK=/\b(?:remember\w*|recall\w*|recogni[sz]e\w*|memory|memories|saw|seen|did you see|show me(?! (?:how|where|around|a|an|your|you|some\w*|what you)\b)|pics?|pictures?|photos?)\b|\b(?:does|did)\b[^.!?]{0,40}\blook like\b/i;
+var VM_SHOW_NOT=/\b(?:don['\u2019]?t|do not|never|stop|no need to)\s+(?:remember|recall|show|save|keep)/i;
+var VM_SHOW_SAVE=/\bremember\s+(?:this|that|these|those|it|to|my|me|him|her|them|the|a|an)\b|\b(?:take|save|keep|snap)\s+(?:a\s+|this\s+|that\s+|my\s+)?(?:pics?|pictures?|photos?)\b/i;
+var VM_SHOW_OWN=["remember","name","forget","manage"];   /* a turn whose action keeps, names or forgets answers for itself */
+var _vmShow=null, _vmShowSeq=0;
+function vmShowHide(){
+  if(!VM_SHOWPIC)return;
+  _vmShowSeq++;   /* a picture still being read is dropped too */
+  var s=_vmShow,i;if(!s)return;
+  _vmShow=null;clearTimeout(s.timer);
+  for(i=0;i<VM_SHOW_TAPS.length;i++){try{document.removeEventListener(VM_SHOW_TAPS[i],s.tap,true);}catch(e){}}
+  if(s.node.parentNode)s.node.parentNode.removeChild(s.node);
+}
+/* When a memory's newest view was saved (metadata only: no picture is read to choose). */
+function vmShowNewest(m){ var t=0,i; for(i=0;i<m.views.length;i++)if(m.views[i].t>t)t=m.views[i].t; return t||m.t||0; }
+/* At most VM_SHOW_MAX: the ones with the newest views, kept in the order given (or newest first). */
+function vmShowPick(refs,newestFirst){
+  var order=refs.map(function(m,i){return {m:m,i:i};}).sort(function(x,y){return vmShowNewest(y.m)-vmShowNewest(x.m)||x.i-y.i;}).slice(0,VM_SHOW_MAX);
+  if(!newestFirst)order.sort(function(x,y){return x.i-y.i;});
+  return order.map(function(x){return x.m;});
+}
+/* A: the saved memories a result on an asked turn cites. */
+function vmShowPicture(r,c){
+  if(!VM_SHOWPIC||!r||vmUnasked(c)||VM_SHOW_STATUS.indexOf(r.status)<0)return;
+  var ids=Array.isArray(r.reference_ids)?r.reference_ids:r.ref_id?[r.ref_id]:[],refs=[],i,k;
+  for(i=0;i<ids.length;i++)for(k=0;k<_vmRefs.length;k++)if(_vmRefs[k].id===ids[i]&&refs.indexOf(_vmRefs[k])<0)refs.push(_vmRefs[k]);
+  vmShowRefs(vmShowPick(refs,false),c,"result");
+}
+/* B: once per turn, at its end (act = that turn's visual action, if any). Only when A showed nothing and their words ask. */
+function vmShowWords(c,act){
+  if(!VM_SHOWPIC||!c||c.vmShowTried||c.vmShowBy)return;
+  c.vmShowTried=true;
+  var u=typeof c.user==="string"?c.user:"",names=_vmRefs.map(function(m){return m.name;}),named;   /* the person's own words: "" on a tick, a beat, a dream or an R1 turn */
+  if(VM_SHOW_OWN.indexOf(act)>=0||!VM_SHOW_ASK.test(u)||VM_SHOW_NOT.test(u)||vmForgetAsk(u))return;
+  if(!vmUiLive(c)||pendingUser||inFlight||dreaming)return;
+  named=_vmRefs.filter(function(m){return vmNameHeard(u,m.name,names);});
+  if(!named.length&&VM_SHOW_SAVE.test(u))return;   /* "remember this", "take a picture": they want something kept, not shown */
+  vmShowRefs(named.length?vmShowPick(named,false):vmShowPick(_vmRefs,true),c,"words");
+}
+function vmShowRefs(refs,c,by){
+  if(!refs.length||!vmOn())return;
+  c.vmShowBy=by;vmShowHide();
+  var seq=_vmShowSeq,i,k;
+  vmHydrate(refs,c).then(function(full){
+    if(seq!==_vmShowSeq||!vmUiLive(c)||dreaming)return;   /* anything that would have removed it while it was being read */
+    var box=document.createElement("div"),n=0,kind="";box.id="vmShowPic";
+    box.style.cssText="box-sizing:border-box;position:fixed;z-index:150;top:50%;left:50%;transform:translate(-50%,-50%);max-width:calc(100% - 32px);display:flex;padding:6px 3px;background:#102927;border:1px solid #65958b;pointer-events:none";
+    for(i=0;i<full.length;i++){
+      var views=full[i].views,v=null;for(k=0;k<views.length;k++)if(!v||views[k].t>=v.t)v=views[k];   /* the newest view */
+      if(!v||!vmImage(v.j))continue;
+      var cell=document.createElement("div"),img=document.createElement("img");cell.style.cssText="margin:0 3px";
+      img.alt="";img.style.cssText="display:block;margin:0 auto;height:20vh;max-height:96px;width:auto;max-width:128px;object-fit:contain";
+      img.src=vmDataUrl(v.j);   /* made in memory from the saved view: never fetched, never stored, never logged */
+      cell.appendChild(img);
+      if(full[i].name){var cap=document.createElement("div");cap.textContent="my memory of "+full[i].name;
+        cap.style.cssText="max-width:128px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:#c9fff0;font:12px/1.3 system-ui";cell.appendChild(cap);}
+      box.appendChild(cell);n++;kind=!kind||kind===full[i].kind?full[i].kind:"mixed";
+    }
+    if(!n)return;
+    var s={node:box,timer:null,tap:function(){vmShowHide();}};_vmShow=s;document.body.appendChild(box);
+    for(i=0;i<VM_SHOW_TAPS.length;i++)document.addEventListener(VM_SHOW_TAPS[i],s.tap,true);
+    s.timer=setTimeout(function(){if(_vmShow===s)vmShowHide();},VM_SHOW_MS);
+    if(typeof logEv==="function")logEv("vm_show",{n:n,kind:kind,by:by});
+  }).catch(function(){});
 }
 function vmReplyStatus(raw,c,complete,meta){
   if(!c||typeof logEv!=="function")return;
