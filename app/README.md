@@ -1,6 +1,6 @@
 # app: browser code from growbot.dev (read-only)
 
-A copy of browser code that growbot.dev serves, taken on 2026-11-27 from commit `42e06467` of the private GrowBot repo (build `4oNffwVWLDZt`), the build deployed and live that day. 63 of the 68 files copied here match growbot.dev byte for byte. The other five are listed under "Edited comments" below. It is here so you can read how the app works and borrow pieces of it. Paths match the site: `app/v3/visual-memory.js` is [growbot.dev/v3/visual-memory.js](https://growbot.dev/v3/visual-memory.js).
+A copy of browser code that growbot.dev serves, taken on 2026-12-01 from commit `479ddaab` of the private GrowBot repo (build `5JmzhCaJ7ask`), the build deployed and live that day. 64 of the 69 files copied here match growbot.dev byte for byte. The other five are listed under "Edited comments" below. It is here so you can read how the app works and borrow pieces of it. Paths match the site: `app/v3/visual-memory.js` is [growbot.dev/v3/visual-memory.js](https://growbot.dev/v3/visual-memory.js).
 
 Testers' names, session ids, device ids and internal paths were taken out of the comments on the live site itself on 2026-10-13. No code logic changed.
 
@@ -10,18 +10,19 @@ Newer comments in five files named testers or pointed at internal notes. In this
 
 | file | sha256 of the growbot.dev original | lines | what was taken out |
 |---|---|---|---|
-| `v3/next.html` | `a861ef2e3e6bbd2222f14aac8a769526ad1eeb0afa6d0ecc5d376be06268486d` | 1635, 1783, 1812, 2402, 6512, 7499, 7694, 10536, 12610, 14176 | testers' names |
-| | | 2425, 3632, 4161, 4162, 6539, 7103, 7132, 7228, 12039, 12162, 12804, 14176, 14197 | internal file paths |
-| `v3/prompts.js` | `5279a744248b95f4437fe998e737a7058024568de570263cdcfcc47e6d3ecebf` | 234, 404, 554, 555 | internal file paths |
+| `v3/next.html` | `f572db4a3caa70f26e2220636d39da8a89706410e0838c2663581ccd5194db80` | 1638, 1786, 1815, 2593, 6922, 7911, 8150, 11219, 13518, 15189 | testers' names |
+| | | 2616, 3960, 4490, 4491, 6949, 7514, 7543, 7639, 8014, 8957, 9005, 12502, 12925, 13054, 13716, 15189, 15210 | internal file paths |
+| `v3/prompts.js` | `74a7320fe80ce5ca2ad40c66d773badc7830b125caa2eeab0fb407bb6688ad2e` | 236, 406, 556, 557 | internal file paths |
 | `v3/soul.js` | `48d6ae3e42583585c869427c2407435f51453f0af1bebaf74ef1763cacf3c79f` | 53 | an internal file path |
 | `v3/bodyvoice.js` | `f7736058e7198ac2f6451e09f9d76117bff08d8ae1141b31e65608e953754a12` | 3, 4 | internal file paths |
 | `gb-attr.js` | `fe14b45ccc42bee39cc2931807058425efd18171cd25ccd4011358d9e0f69b04` | 17 | an internal file path |
 
-## Changes since the 2026-11-12 copy
+## Changes since the 2026-11-27 copy
 
-- Updated to today's bytes: `getup-agent.js`, `getup-wire.js`, `leg-trim.mjs`, `normal-spin.js`, `v3/next.html`, `v3/prompts.js`, `v3/visual-memory.js`, `v3/visual-memory-ui.js`.
-- New: `gb-attr.js`, `v3/bodyvoice.js`, `v3/welcome-cue.js`.
+- Updated to today's bytes: `tester/custom.html`, `tester/index.html`, `v3/next.html`, `v3/prompts.js`.
+- New: `v3/dream-stage.js`.
 - Removed: none. Every file in the last copy is still served.
+- Solo on for everyone: solo mode (the creature's own goal for when nobody is around, kept in its soul so a reload does not lose it) is now on for every phone (`SOLO_ON=1` in `v3/next.html`). Open the app once with `?solo=0` to keep it off on that phone, or with `?solo=1` to turn it back on.
 
 ## Remembered images
 
@@ -39,6 +40,7 @@ Both lean on the main app page, [`v3/next.html`](v3/next.html), for the camera, 
 - `v3/world-eye.js`: an opt-in, log-only experiment that keeps small fingerprints of what the camera sees, on the phone. It does not steer anything.
 - `v3/bodyvoice.js`: a tester switch (`?bodyvoice=1`, legs only) that plans a short leg move to go with each sound the creature makes. next.html loads it only when the switch is on.
 - `v3/welcome-cue.js`: a new creature's first greeting on growbot.dev's front page. If the camera or mic is off, the creature asks in its own words to turn them on and the eye and ear buttons pulse.
+- `v3/dream-stage.js`: paints a picture of the creature's dream while he tells it, line by line. next.html loads it only when the tester switch (`?dreamtest=1`) or growbot.dev's own rollout flag is on. The picture itself comes from growbot.dev's server, which is not in this repo.
 - `tester/`: [growbot.dev/tester](https://growbot.dev/tester), the page builders use to pair and test a body (calibrate, move, face, custom agent), plus `tester/arm.html`, a manual remote for a servo arm.
 - The root files: the relay client (`relay-transport.js`), walk, spin and get-up wiring, the policy runners, `agent-gateway.js` (the safety layer between your own agent and the robot), per-robot leg trims (`trim-store.js`, `leg-trim.mjs`), extra servos the creature moves by name (`parts.js`), the analytics beacon, `gb-attr.js` (remembers which post or link brought a visitor, and adds it to the store's checkout link) and the feedback widget.
 - Trained walks and spins the app loads:
@@ -50,6 +52,7 @@ Both lean on the main app page, [`v3/next.html`](v3/next.html), for the camera, 
 
 - **The server.** Everything under growbot.dev/api (brain, journal, feedback, credits) is not in this repo. These files call growbot.dev's APIs, so they will not run on their own as-is.
 - **The tester's LLM tab**, `tester/llm.html`. You can still open it at growbot.dev.
+- **Try my walk**, `tester/mywalk.html`, and `residual-v1.js`, the walk runner it shares with next.html. next.html loads that runner only for a walk you saved on Try my walk. You can still open the page at growbot.dev.
 - **Third-party files** growbot.dev serves next to this code. They belong to their authors, under their own licences:
 
   | what | version | licence | on growbot.dev |

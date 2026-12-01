@@ -83,8 +83,10 @@ var DEFAULT_SCENE_VOCAB = ["stars","moon","sun","cloud","trees","hills","water",
 
 // Keep the caller's existing default/loaded dream selection; append the same physical truth as waking.
 // Kept outside DREAM_SYS so soul export/import does not grow or truncate the saved dream template.
+/*OWNMOVES{*/var OWN_KEEP = '\n\nThe "moved mN" marks below are moves it made up itself today. If its person asked for one again or plainly loved it, you may add "keep_move":{"id":"mN","name":"2 short words"} so it keeps that exact move. Most nights, omit it.';   /* 1130 HIS OWN MOVES W2b (Spec B step 3; keep drill D-4b passed, 108 calls): the dream may keep one move it made up itself today, from the "moved mN" marks next.html puts on the shown day lines. Only while next.html's ?ownmoves=1 is on (window.OWNMOVES_ON); a suffix before the drift words, so the system text still starts with DREAM_SYS (cache split) and the user message keeps the flex tail. No example name: hints get copied. *//*}OWNMOVES*/
+/*DREAM-STAGE{*/var DREAM_DRIFT = '\n\nAlso add "drift_say": what you murmur as you drift off into this dream (≤8 words, same language as dream_say), or "" for silence.';   /* 1130 DREAM STAGE W5 (Spec B3, drift drill D-3 passed, approved via Brit 11-30): his own murmur, spoken at landing while the picture paints. Only while next.html's ?dreamtest=1 stage is attached (window.DREAM_DRIFT_ON); a suffix, so the system text still starts with DREAM_SYS (cache split) and the user message keeps the flex tail. No example line: hints get copied. *//*}DREAM-STAGE*/
 function buildDreamSystem(prompt, soul, autoLang) {
-  return (prompt || DREAM_SYS) + "\n\n" + PHYSICAL_GROUNDING + "\n\n" + PLAN_CORRECTION_SHARED + PLAN_CORRECTION_DREAM + PLAN_CORRECTION_TIMING + languageContext(soul, autoLang, true);
+  return (prompt || DREAM_SYS) + "\n\n" + PHYSICAL_GROUNDING + "\n\n" + PLAN_CORRECTION_SHARED + PLAN_CORRECTION_DREAM + PLAN_CORRECTION_TIMING + languageContext(soul, autoLang, true)/*OWNMOVES{*/ + ((typeof window !== "undefined" && window && window.OWNMOVES_ON === 1) ? OWN_KEEP : "")/*}OWNMOVES*//*DREAM-STAGE{*/ + ((typeof window !== "undefined" && window && window.DREAM_DRIFT_ON === 1) ? DREAM_DRIFT : "")/*}DREAM-STAGE*/;
 }
 
 // Person-owned choices are separate from the voice timbre and the ASR input-language hint.

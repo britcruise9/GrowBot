@@ -164,7 +164,7 @@ function paintMode(){
   $('outrow').style.display = m==='out'?'flex':'none';
   $('goalrow').style.display = m==='out'?'flex':'none';
   if(m==='in') $('mhint').textContent=inHint();
-  else $('mhint').textContent='THIS browser makes the call, so two browser rules apply that curl ignores. (1) mixed content: an https page can only reach an https endpoint, or http://localhost in Chrome (Safari blocks even that), so a plain-http server on your LAN can never connect. Put https in front of it (cloudflare tunnel, ngrok) or use inbound mode. (2) CORS must be ON. LM Studio: enable CORS in the server tab. Ollama: OLLAMA_ORIGINS=\'*\' ollama serve.';
+  else $('mhint').textContent='THIS browser makes the call, so two browser rules apply that curl ignores. (1) mixed content: an https page can only reach an https endpoint, or http://localhost in Chrome (Safari blocks even that), so a plain-http server on your LAN can never connect. Put https in front of it (tailscale serve, see growbot.dev/local-brain.html) or use inbound mode. (2) CORS must be ON. LM Studio: enable CORS in the server tab. Ollama: OLLAMA_ORIGINS=https://growbot.dev ollama serve.';
 }
 $('ep').addEventListener('input',()=>{ paintMode(); manageChannel(); });
 $('ep').addEventListener('change',()=>{ stopLoop(); paintMode(); manageChannel(); if(mode()==='out') discover(); });
@@ -198,7 +198,7 @@ async function discover(){
   const blocked=mixedBlock(base);
   if(blocked){ $('msel').innerHTML='<option value="">blocked by the browser</option>';
     trace(blocked==='hard'
-      ? 'MIXED CONTENT: this page is https, so the browser refuses to call '+base+' over plain http (only localhost is exempt). The request never leaves, which is why curl works and this does not. Fix: put https in front of the model server (cloudflare tunnel, ngrok) and paste that URL, or leave the field EMPTY and use inbound mode.'
+      ? 'MIXED CONTENT: this page is https, so the browser refuses to call '+base+' over plain http (only localhost is exempt). The request never leaves, which is why curl works and this does not. Fix: put https in front of the model server (tailscale serve, see growbot.dev/local-brain.html) and paste that URL, or leave the field EMPTY and use inbound mode.'
       : 'MIXED CONTENT: Safari blocks http://localhost from an https page even though Chrome allows it. Use Chrome, or leave the field EMPTY and use inbound mode.','err');
     return; }
   let ids=null, lastErr=null;
@@ -208,7 +208,7 @@ async function discover(){
     const isNgrok=/\.ngrok(-free)?\.(app|io|dev)$/i.test((()=>{try{return new URL(base).hostname;}catch(e){return'';}})());
     if(/no models/.test((lastErr&&lastErr.message)||'')) trace('reached '+base+' but it returned an EMPTY model list. LM Studio: load/select a model in the server tab so /v1/models has something to report.','err');
     else if(isNgrok) trace('non-JSON response from '+base+' — almost certainly ngrok\'s free-tier browser-warning interstitial page answering instead of LM Studio. If this persists, ngrok may need the request to look non-programmatic in a different way; try the ngrok dashboard\'s "visit site" once from this same browser first, or switch to a Cloudflare tunnel.','err');
-    else trace('could not reach '+base+'/models. The browser did send the request, so it is one of: server not running, wrong host/port, or CORS is off. LM Studio: enable CORS in the server tab. Ollama: OLLAMA_ORIGINS=\'*\' ollama serve.','err');
+    else trace('could not reach '+base+'/models. The browser did send the request, so it is one of: server not running, wrong host/port, or CORS is off. LM Studio: enable CORS in the server tab. Ollama: OLLAMA_ORIGINS=https://growbot.dev ollama serve.','err');
     return; }
   $('msel').innerHTML=ids.map(i=>'<option>'+String(i).replace(/[<>&]/g,'')+'</option>').join('');
   trace('endpoint ok ('+base+') — '+ids.length+' model(s)','net');
