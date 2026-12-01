@@ -43,7 +43,7 @@ Or fully local, no key, with any OpenAI-compatible server (Ollama, LM Studio, ll
 
 ```sh
 ollama serve                            # in another terminal (no CORS flag needed — this is Node, not a browser)
-BASE_URL=http://localhost:11434/v1 MODEL=qwen3:8b node reference-loop.mjs
+BASE_URL=http://localhost:11434/v1 MODEL=qwen2.5:7b node reference-loop.mjs
 ```
 
 State persists in `memory.json` between runs — the creature you talk to tomorrow remembers (and has dreamed about) today. Delete the file to re-seed.

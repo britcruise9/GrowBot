@@ -12,7 +12,7 @@
      node reference-loop.mjs --mock --ticks 4    # non-interactive smoke test (ends with a dream)
      OPENROUTER_API_KEY=... node reference-loop.mjs             # live, interactive
      OPENROUTER_API_KEY=... MODEL=<openrouter-slug> node reference-loop.mjs
-     BASE_URL=http://localhost:11434/v1 MODEL=qwen3:8b node reference-loop.mjs   # local model (Ollama, LM Studio, vLLM — no key)
+     BASE_URL=http://localhost:11434/v1 MODEL=qwen2.5:7b node reference-loop.mjs   # local model (Ollama, LM Studio, vLLM — no key)
 
    Node >= 18, zero dependencies. State persists in memory.json (delete it to re-seed).
    ========================================================================== */
@@ -34,7 +34,8 @@ const TICKS = (() => {
 })();
 const BASE_URL = (process.env.BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
 const LOCAL = !!process.env.BASE_URL;                             // custom endpoint (Ollama/LM Studio/vLLM) — key optional
-const MODEL = process.env.MODEL || "anthropic/claude-sonnet-5";   // any OpenRouter slug, or your local model name
+const MODEL = process.env.MODEL || (LOCAL ? "qwen2.5:7b" : "anthropic/claude-sonnet-5");   // OpenRouter slug, or non-thinking local default
+const NOTHINK = process.env.NOTHINK !== "0";                      // local only: ask reasoning models to skip thinking (NOTHINK=0 to disable)
 const KEY = process.env.OPENROUTER_API_KEY || "";
 const DREAM_EVERY = 8;                                            // reflective consolidation cadence (ticks)
 
@@ -147,19 +148,45 @@ const MOCK_REPLIES = [
 ];
 const MOCK_DREAM = '{"dream_say":"I float over a small bright path; my chirp becomes a door and it opens.","scene":"stars,path","identity_add":"I learned my sounds can reach someone.","identity_drop":"","wake_say":"my sound... it reached someone.","wants":["invent a two-note hello","learn one new sound"],"longing":0.25,"fun":0.7,"tomorrow_try":"sing my two-note hello first thing"}';
 
+let localNoThinkForm = LOCAL && NOTHINK ? true : false;   // true = reasoning_effort + chat_template_kwargs; "kw" = kwargs only after 400/422
+function unthink(s) {
+  s = String(s || "");
+  const i = s.toLowerCase().lastIndexOf("</think>");
+  if (i >= 0) return s.slice(i + 8).replace(/^\s+/, "");
+  return /^\s*<think>/i.test(s) ? "" : s;
+}
+
 async function callModel(system, messages, isDream) {
   if (MOCK) return isDream ? MOCK_DREAM : MOCK_REPLIES[mockTick++ % MOCK_REPLIES.length];
-  const r = await fetch(BASE_URL + "/chat/completions", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + (KEY || "none"), "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const send = (ntForm) => {
+    const body = {
       model: MODEL, max_tokens: isDream ? 620 : 300,
       response_format: { type: "json_object" },
       messages: [{ role: "system", content: system }, ...messages]
-    })
-  });
-  if (!r.ok) throw new Error("model call failed: " + r.status + " " + (await r.text()).slice(0, 200));
-  return (await r.json()).choices?.[0]?.message?.content ?? "";
+    };
+    if (LOCAL && ntForm) {
+      if (ntForm !== "kw") body.reasoning_effort = "none";
+      body.chat_template_kwargs = { enable_thinking: false };
+    }
+    return fetch(BASE_URL + "/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (KEY || "none"), "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  };
+  let r = await send(localNoThinkForm);
+  let errText = "";
+  if (!r.ok) {
+    errText = await r.text();
+    if (LOCAL && localNoThinkForm === true && (r.status === 400 || r.status === 422) && /reasoning_effort|think value|invalid think/i.test(errText)) {
+      localNoThinkForm = "kw";
+      r = await send("kw");
+      if (!r.ok) errText = await r.text();
+    }
+  }
+  if (!r.ok) throw new Error("model call failed: " + r.status + " " + errText.slice(0, 200));
+  const raw = (await r.json()).choices?.[0]?.message?.content ?? "";
+  return LOCAL ? unthink(raw) : raw;
 }
 function tryParse(raw) {
   const m = String(raw).replace(/```json|```/g, "").match(/\{[\s\S]*\}/);
