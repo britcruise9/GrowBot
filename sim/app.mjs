@@ -143,8 +143,7 @@ var MOVES = {
   'forward-no-gyro': { label: 'Forward walk, phone with no gyro', walk: true, role: 'forward-no-gyro' },
   'spin-right': { label: 'Spin right', role: 'spin-right', dir: 'cw' },
   'spin-left': { label: 'Spin left', role: 'spin-left', dir: 'ccw' },
-  backward: { label: 'Backward walk', walk: true, role: 'backward', legacy: true,
-    note: 'This walk was made for an older body. It has never been tried on this robot, so yours may not move like this.' },
+  backward: { label: 'Backward walk', walk: true, role: 'backward', legacy: true },   // 12-02 Brit: the robot runs this walk today, no older-body note
   'escape-right': { label: 'Escape spin right', role: 'escape-spin', legacy: true, ccw: false, note: ESCAPE_NOTE },
   'escape-left': { label: 'Escape spin left', role: 'escape-spin', legacy: true, ccw: true, note: ESCAPE_NOTE }
 };
