@@ -48,10 +48,14 @@ The stock body is [body/stock/](body/stock/). Every walk the kit makes is stampe
 
 ## Change the walk
 
-Make your GrowBot walk slower, faster, further or steadier, or walk well again after you change the body. Two ways, both end with one file, `my-walk.json`, that you run on your robot with [Try my walk](https://growbot.dev/tester/mywalk.html).
+Make your GrowBot walk slower, faster, further or steadier, or walk well again after you change the body. In robotics, a "policy" is the motion brain that controls how GrowBot's legs move: a rhythm, or a neural network. Two ways to make your own, both end with one file, `my-walk.json`, that you run on your robot with [Try my walk](https://growbot.dev/tester/mywalk.html).
 
-- **In your browser:** [growbot.dev/walk](https://growbot.dev/walk). Move three knobs (tempo, stride, stance), watch it walk in a simulator and score it beside the stock walk. Nothing to install.
-- **With your AI agent:** tell Claude Code, Codex, Cursor or another coding agent: "Make my GrowBot walk slower with shorter steps. Follow AGENTS.md in github.com/britcruise9/GrowBot." [AGENTS.md](AGENTS.md) takes it from setup to the file: try the knobs first, train only if they cannot reach the goal. Everything runs on your computer. Nothing is uploaded.
+- **In your browser:** [growbot.dev/walk](https://growbot.dev/walk). Move three sliders (tempo, stride, stance), watch it walk in a simulator and score it beside the stock walk. Nothing to install.
+- **With an AI helper:** paste this into Claude Code, Codex, Cursor, ChatGPT or Gemini: "Read AGENTS.md in github.com/britcruise9/GrowBot and help me train a new GrowBot walk. If you have terminal access on my computer (like Claude Code, Codex, or Cursor), clone the repo and run the steps for me. If you are a normal chat window (like ChatGPT or Gemini), act as my guide and walk me through running each command on my computer one step at a time." [AGENTS.md](AGENTS.md) takes it from setup to the file: try a new rhythm first, train only if a rhythm cannot reach the goal. Everything runs on your computer.
+
+The advanced path searches a MuJoCo physics simulation for a strong base rhythm (`seed`), then trains a small neural network on top of it that corrects each leg by a few degrees (`train`). Last, it walks both on the same simulated tries and checks statistically whether the trained walk really beats the simple rhythm (`eval`), and if it does not, you keep the simple one.
+
+Got a `my-walk.json` for the stock body? Drop it back into [growbot.dev/walk](https://growbot.dev/walk) to watch it in 3D, score it and, on the robot's own phone, send it straight to your GrowBot.
 
 Test a new walk on a soft floor, and keep a hand close the first time.
 

@@ -1,5 +1,9 @@
 # AGENTS.md: change how a GrowBot walks
 
+> **Human reading this?** Paste this into any AI helper (Claude Code, Codex, Cursor, ChatGPT, or Gemini): "Read AGENTS.md in github.com/britcruise9/GrowBot and help me train a new GrowBot walk. If you have terminal access on my computer, clone the repo and run the steps for me. If you are a normal chat window, act as my guide and walk me through running each command on my computer one step at a time."
+>
+> **Note for chat AIs without terminal access:** guide the human through each step below one command at a time instead of trying to run commands yourself.
+
 You are an AI agent helping a builder change their GrowBot's walk. Work through the steps in order. Each step says what must be true before you go on.
 
 Everything runs on the builder's computer, from the root of this repo. Nothing is uploaded. The result is one file, `my-walk.json`, which the builder tries on their robot.
@@ -67,6 +71,8 @@ Then go to step 7.
 
 ## 5. Expert path: search, train, compare
 
+`train` keeps the base rhythm and trains a small neural network on top of it that corrects each leg by up to `--res-deg` degrees (4 by default).
+
 1. Search rhythms (about 2 minutes): `python train/gb.py seed` for the farthest, `--target-pct 120` for 120% of the stock walk, `--target-cm 20` for 20 cm per 10 s, or `--beat-old` on a changed body. Each knob takes a list and every combination runs, so `seed --tempo 1.1,1.2 --stride 1,1.2 --stance 1` is a sweep (no shell loops). It ranks by falls on both floors first, then by the goal: `--target-pct` by the gap to that percent of the stock walk on each floor (bench and rough); `--beat-old` by how many ways it is worse than your old robot (shorter, or more sideways drift per cm forward, on either floor), then by its weaker floor; `--target-cm` and the farthest search on the bench floor. Then it runs its best 3 again with 30 episodes per floor and prints the `tune` command for the best. Run it. That writes `my-walk.json`.
 2. Smoke test first: `python train/gb.py train --rhythm my-walk.json --steps 20000`. It prints how long 2,000,000 steps (the live walk) would take on this computer now. Then train: `python train/gb.py train --rhythm my-walk.json`. It writes `my-walk-trained.json` and prints progress with the time left about once a minute. It stops before training if the rhythm goes backward. Pass: `PASS robot runtime replay (parity.mjs sim): ... 0 servo mismatches`.
 3. Compare in one run: `python train/gb.py eval my-walk-trained.json my-walk.json`. Every file walks the same episodes (same seeds), so eval shows the difference episode by episode: its mean, paired 95% CI and median, and the falls of each file, per floor. Pass: no more falls than stock and closer to the goal than stock. Follow its last line. It says clear difference only when, on either floor, the paired 95% CI excludes 0 and the median difference is at least 2.0 cm, or the falls differ by 2 or more; otherwise it says `no clear difference: hand back the smaller file (NAME)`, and that is the file to hand back. With three or more files and only some pairs clear, its last lines give one answer per pair: the clear pairs say to hand back the one with fewer falls, then closer to the goal; the others name the smaller of the two.
@@ -94,6 +100,8 @@ Run `python train/gb.py qr my-walk.json`. If it prints a NOTE that the Try my wa
 2. Open https://growbot.dev/tester/mywalk.html, connect and do the one-tap leg check.
 3. Load the walk one of three ways: pick the file (send it to the phone by email or chat to yourself), paste its text (rhythm-only files are under 1 KB), or open the link from `gb.py qr` (rhythm-only walks; the format is in `train/SEED-LINK.md`).
 4. The page shows "Trained for <body name>"; for a changed body, "Trained for <name> (custom body)" (`gb.py qr` prints the line on `the page shows`). Run it on the usual floor, 3 runs of 5 seconds, beside the stock walk.
+
+For a stock-body walk, https://growbot.dev/walk is the other way: pick `my-walk.json` there to watch it in 3D, score it beside the stock walk and, on the robot's own phone, send it straight to the GrowBot app with Send to GrowBot.
 
 Nothing is uploaded, and a test run saves nothing. Keeping the walk is opt-in: after a run that ends upright, the builder may tap "Use this walk in my GrowBot", which saves it on that phone only. For a changed body the page first asks "Only enable if this phone is mounted on <name>". "Reset to stock walk" on the same page undoes it. Sim does not know the floor: carpet and rugs can tip a walk that never falls in sim.
 
