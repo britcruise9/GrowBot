@@ -40,7 +40,7 @@ The robot runs six moves. They are in [policies/](policies/), listed with their 
 | Forward walk, phone with no gyro | [forward-no-gyro.json](policies/forward-no-gyro.json) | Codex, 10-01 | the stock body (`b7f7b6e7`) |
 | Spin right | [spin-right.json](policies/spin-right.json) | Claude, 10-04 | the stock body (`b7f7b6e7`) |
 | Spin left | [spin-left.json](policies/spin-left.json) | Claude, 10-04 | the stock body (`b7f7b6e7`) |
-| Backward walk | [backward.json](policies/backward.json) | Harsh Dadwal ([bhookhakela](https://github.com/bhookhakela)), DR-RMA | an older body. Not checked on this one |
+| Backward walk | [backward.json](policies/backward.json) | Harsh Dadwal ([bhookhakela](https://github.com/bhookhakela)), DR-RMA | an older body. The robot runs it today as its default walk |
 | Escape spin | [escape-spin.json](policies/escape-spin.json) | Harsh Dadwal ([bhookhakela](https://github.com/bhookhakela)), v4 | an older body. Rewired for this one and bench-checked 09-30 |
 
 The stock body is [body/stock/](body/stock/). Every walk the kit makes is stamped with the hash of its body (the stock body's starts with `b7f7b6e7`).
