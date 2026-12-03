@@ -1,6 +1,6 @@
 # app: browser code from growbot.dev (read-only)
 
-A copy of browser code that growbot.dev serves, taken on 2026-12-01 from commit `479ddaab` of the private GrowBot repo (build `5JmzhCaJ7ask`), the build deployed and live that day. 64 of the 69 files copied here match growbot.dev byte for byte. The other five are listed under "Edited comments" below. It is here so you can read how the app works and borrow pieces of it. Paths match the site: `app/v3/visual-memory.js` is [growbot.dev/v3/visual-memory.js](https://growbot.dev/v3/visual-memory.js).
+A copy of browser code that growbot.dev serves, taken on 2026-12-01 from commit `479ddaab` of the private GrowBot repo (build `5JmzhCaJ7ask`), the build deployed and live that day. 62 of the 67 files copied here match growbot.dev byte for byte. The other five are listed under "Edited comments" below. It is here so you can read how the app works and borrow pieces of it. Paths match the site: `app/v3/visual-memory.js` is [growbot.dev/v3/visual-memory.js](https://growbot.dev/v3/visual-memory.js).
 
 Testers' names, session ids, device ids and internal paths were taken out of the comments on the live site itself on 2026-10-13. No code logic changed.
 
@@ -21,7 +21,7 @@ Newer comments in five files named testers or pointed at internal notes. In this
 
 - Updated to today's bytes: `tester/custom.html`, `tester/index.html`, `v3/next.html`, `v3/prompts.js`.
 - New: `v3/dream-stage.js`.
-- Removed: none. Every file in the last copy is still served.
+- Removed: none. Every file in the last copy is still served. On 2026-12-02 two bench files nothing here loads came out (see "What is not here").
 - Solo on for everyone: solo mode (the creature's own goal for when nobody is around, kept in its soul so a reload does not lose it) is now on for every phone (`SOLO_ON=1` in `v3/next.html`). Open the app once with `?solo=0` to keep it off on that phone, or with `?solo=1` to turn it back on.
 
 ## Remembered images
@@ -44,7 +44,7 @@ Both lean on the main app page, [`v3/next.html`](v3/next.html), for the camera, 
 - `tester/`: [growbot.dev/tester](https://growbot.dev/tester), the page builders use to pair and test a body (calibrate, move, face, custom agent), plus `tester/arm.html`, a manual remote for a servo arm.
 - The root files: the relay client (`relay-transport.js`), walk, spin and get-up wiring, the policy runners, `agent-gateway.js` (the safety layer between your own agent and the robot), per-robot leg trims (`trim-store.js`, `leg-trim.mjs`), extra servos the creature moves by name (`parts.js`), the analytics beacon, `gb-attr.js` (remembers which post or link brought a visitor, and adds it to the store's checkout link) and the feedback widget.
 - Trained walks and spins the app loads:
-  - `policy_85mm.json` (the walk the app launched with, same file as [`policy/policy_85mm.json`](../policy/policy_85mm.json)) and `policy_drrma.json` (the DR-RMA walk), both trained by Harsh Dadwal.
+  - `policy_85mm.json` (the walk the app launched with, also kept with its input and output contract at the [archive-pre-cleanup tag](https://github.com/britcruise9/GrowBot/tree/archive-pre-cleanup/policy)) and `policy_drrma.json` (the DR-RMA walk), both trained by Harsh Dadwal.
   - `policies/spin-v4-0911.json`: the stock leg spin, trained by Harsh Dadwal.
   - `policies/diy-v1/`, `policies/forward-0930/`, `policies/normal-spin-1005/` and `optional-gyro-bench/`: newer walks and spins trained in our own sim. Some are still experiments behind test links.
 
@@ -52,6 +52,7 @@ Both lean on the main app page, [`v3/next.html`](v3/next.html), for the camera, 
 
 - **The server.** Everything under growbot.dev/api (brain, journal, feedback, credits) is not in this repo. These files call growbot.dev's APIs, so they will not run on their own as-is.
 - **The tester's LLM tab**, `tester/llm.html`. You can still open it at growbot.dev.
+- **The no-gyro bench page** under `optional-gyro-bench/` and two of its files: `shared.json`, a walk only that page loads, and `provenance.json`, its build record (both taken out of this copy on 2026-12-02). The runner, sensors and no-gyro walk that the app loads are still here.
 - **Try my walk**, `tester/mywalk.html`, and `residual-v1.js`, the walk runner it shares with next.html. next.html loads that runner only for a walk you saved on Try my walk. You can still open the page at growbot.dev.
 - **Third-party files** growbot.dev serves next to this code. They belong to their authors, under their own licences:
 

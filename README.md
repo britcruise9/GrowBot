@@ -11,7 +11,6 @@ Try it at [growbot.dev](https://growbot.dev) · [Launch video](https://www.youtu
 |---|---|
 | **[app/](app/)** | A read-only copy of browser code growbot.dev serves, including remembered images ([visual-memory.js](app/v3/visual-memory.js)). For reading and borrowing. The full app needs the GrowBot server, which is not in this repo, but you can [run it on localhost](#run-it-on-localhost) with a local model. |
 | **[firmware/](firmware/)** | The chip software for the Pico 2 W. The same files the build guide installs. |
-| **[policy/](policy/)** | Walk policies and a forward model: runners, weights, training exports. |
 | **[policies/](policies/)** | The six moves the robot runs today, byte for byte the files growbot.dev serves. |
 | **[train/](train/)** | The walk kit: check, tune, train and score a walk with `gb.py`. |
 | **[body/](body/stock/)** | The stock body: its wiring (`body.json`) and its sim body (`body.xml`). |
