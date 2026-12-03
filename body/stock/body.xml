@@ -1,0 +1,62 @@
+<mujoco model="growbot_diy_v1_r02">
+  <!-- GrowBot stock body (85 mm two-leg desk walker), the sim twin of body.json.
+       Source: growbot_diy_v1_body.xml sha256 f1285fde (calibrated 09-29, lithium build). Only names changed;
+       train/tools/model_equal.py proves the compiled model is numerically identical to the source.
+       Calibration: 454 g sim vs 449 g scale; CoM X -3.0 mm vs measured -2 to -4 mm; settles battery end down
+       at 64 deg from flat with legs q=+0.77 (photo about 60 deg). A second rest (battery end up, 20 deg) exists.
+       Frame: X = long axis, +X = board and camera end, -X = battery end (down when standing). Z = out of the screen.
+       Y = lateral. The robot's LEFT leg is on -Y and its RIGHT leg on +Y.
+       Legs hinge about Y and hang toward -Z at joint 0. Joint 0 = servo 90 = leg perpendicular to the body.
+       Positive joint angle = leg tip toward the battery end.
+       Actuator 0 = servo_left (joint_left, -Y) = app output 0 = wire l.
+       Actuator 1 = servo_right (joint_right, +Y) = app output 1 = wire r.
+       Built from the growbot_diy_v1_r02 STLs (tray v1.1_r01_beta_01, backplate universal v1, leg v1_r01) and a photo
+       (phone stuck on the backplate, screen out).
+       Measured from STL: tray 163.4 x 75.4 x 25.0 mm with chamfered back corners; leg 21 x 13 mm paddle,
+       pivot to flat foot 74 mm; servo shaft at the tray's mid-length (X=0), 1.4 mm below tray-frame zero
+       (side-wall notch bottom at -7.5 mm plus half the MG90S 12.2 mm width).
+       Estimated (replace with your own measurements): any mass not marked MEASURED below, battery position,
+       phone size, backplate thickness.
+       Origin = tray box centre in X and Y, tray-frame z (tray back face at z=-15.9 mm). -->
+  <option gravity="0 0 -9.81" timestep="0.005" integrator="RK4" solver="CG" iterations="10" ls_iterations="10"/>
+  <default>
+    <geom friction="1.2 0.02 0.1" solref="0.005 1" solimp="0.99 0.99 0.01" condim="4"/>
+    <joint damping="0.03" armature="0.002"/>
+    <position kp="0.9" kv="0.06" ctrlrange="-1.57 1.57" forcerange="-0.22 0.22"/>
+  </default>
+  <asset>
+    <!-- tray collision hull = its side profile (chamfered back corners) extruded across the width -->
+    <mesh name="tray_hull" vertex="
+      -0.0817 -0.0377  0.00907   0.0817 -0.0377  0.00907   0.0817 -0.0377  0.0   0.0700 -0.0377 -0.0159  -0.0700 -0.0377 -0.0159  -0.0817 -0.0377  0.0
+      -0.0817  0.0377  0.00907   0.0817  0.0377  0.00907   0.0817  0.0377  0.0   0.0700  0.0377 -0.0159  -0.0700  0.0377 -0.0159  -0.0817  0.0377  0.0"/>
+  </asset>
+  <worldbody>
+    <light name="sun" pos="0 0 3" dir="0 0 -1" diffuse="0.8 0.8 0.8" specular="0.2 0.2 0.2" castshadow="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" rgba="0.35 0.38 0.36 1"/>
+    <body name="base_body" pos="0 0 0.12">
+      <joint name="root_joint" type="free"/>
+      <site name="imu" pos="0 0 0.0155"/>   <!-- the phone IMU, mid-phone -->
+      <!-- structure -->
+      <geom name="tray" type="mesh" mesh="tray_hull" mass="0.040" rgba="0.2 0.75 0.8 1"/>   <!-- 40 g: STL vol 38.3 cm3 x the backplate's MEASURED print density (46 g / 44.0 cm3) -->
+      <geom name="backplate" type="box" size="0.084 0.040 0.0012" pos="0 0 0.0103" mass="0.046" rgba="0.9 0.3 0.2 1"/>  <!-- MEASURED 46 g (body cover/shell) -->
+      <geom name="phone" type="box" size="0.080 0.037 0.0040" pos="0 0 0.0155" mass="0.199" rgba="0.05 0.05 0.05 1"/>    <!-- MEASURED 199 g (bench Android phone); size 160x74x8 EST -->
+      <!-- internal masses, no collision -->
+      <geom name="batteries" type="box" size="0.029 0.031 0.0075" pos="-0.050 0 -0.0070" mass="0.0975" contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>  <!-- 4xAA cells MEASURED lithium 71 g / alkaline 100 g (nominal 85.5) + ~12 g holder = 97.5 g; TRAINING randomizes cells 71..100 g. POSITION from an open-tray photo: holder fills the BOTTOM end below the servos (cells along X), centre ~X=-50 mm -->
+      <geom name="servo_case_left" type="box" size="0.0114 0.0114 0.0061" pos="0 -0.028 -0.0014" mass="0.0134" contype="0" conaffinity="0"/>
+      <geom name="servo_case_right" type="box" size="0.0114 0.0114 0.0061" pos="0 0.028 -0.0014" mass="0.0134" contype="0" conaffinity="0"/>
+      <geom name="electronics" type="box" size="0.028 0.026 0.006" pos="0.0545 0 -0.0085" mass="0.0512" contype="0" conaffinity="0"/>  <!-- 51.2 g = Pico + Waveshare board + wiring: the remainder of the MEASURED 138 g body (no phone/batteries/cover) after tray 40, servos 26.8, holder 12, legs 2x4. At the TOP end (open-tray photo); X tuned so the whole robot balances ~3 mm toward the battery end of the servo shafts, as MEASURED -->
+      <body name="leg_left" pos="0 -0.047 -0.0014">
+        <joint name="joint_left" type="hinge" axis="0 1 0" limited="true" range="-90 90"/>
+        <geom name="paddle_left" type="box" size="0.0105 0.0065 0.037" pos="0 0 -0.037" mass="0.004" rgba="0.1 0.1 0.1 1"/>  <!-- ~4 g: light hollow shells (EST; weigh one to confirm) -->
+      </body>
+      <body name="leg_right" pos="0 0.047 -0.0014">
+        <joint name="joint_right" type="hinge" axis="0 1 0" limited="true" range="-90 90"/>
+        <geom name="paddle_right" type="box" size="0.0105 0.0065 0.037" pos="0 0 -0.037" mass="0.004" rgba="0.1 0.1 0.1 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="servo_left" joint="joint_left"/>
+    <position name="servo_right" joint="joint_right"/>
+  </actuator>
+</mujoco>

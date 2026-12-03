@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Walk sim · GrowBot</title><style>
+/* 1202 WEB SIM (train your own walk, phase 5). One static page: the official MuJoCo WASM build and three.js, both
+   vendored in sim/vendor. It loads the kit's own body.xml, body.json, policies and policy-residual.mjs and checks each
+   by hash, so it cannot grow its own wiring. No training here. Look: growbot.dev/members (its tokens, the Departure
+   Mono pixel font for titles, section heads and buttons, square surfaces). The font is the site's own /fonts file; a
+   local run without it falls back to monospace. */
+@font-face{font-family:'Departure Mono';src:url(/fonts/departure-mono.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;
+  --bg:#05070d;--surface:#0e1622;--ink:#e8f6ff;--muted:#7f93ab;--line:rgba(120,160,200,.22);
+  --teal:#37e0c8;--teal-ink:#06281f;--bad:#ff6b81;
+  --display:'Departure Mono',ui-monospace,Menlo,monospace;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --field:rgba(0,0,0,.28);--edge:rgba(120,160,200,.4)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+::selection{background:#37e0c8;color:#06281f}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  background:radial-gradient(120% 560px at 50% 0%,#16202a 0%,var(--bg) 60%) no-repeat var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+.wrap>*+*{margin-top:12px}
+.head{display:flex;align-items:center}
+.creature{width:44px;height:44px;border-radius:50%;flex:none;background:radial-gradient(circle at 38% 34%,#b8ffe9,#4fd6b2 45%,#1f8f78 80%);
+  box-shadow:0 0 24px rgba(55,224,200,.45),inset 0 0 14px rgba(0,0,0,.25);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.ttl{margin:0 0 0 14px;font:400 22px/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.row{display:flex;align-items:center}.row>*+*{margin-left:8px}
+.row>button,.row>label,.row>select{flex:1;min-width:0}
+button,.btn{display:block;font:400 13px/1.3 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:12px 10px;
+  background:#101826;color:var(--ink);border:2px solid var(--edge);border-radius:0;text-align:center;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+select{display:block;font:16px/1.3 var(--sans);padding:10px 8px;background:var(--field);color:var(--ink);border:2px solid var(--edge);border-radius:0;cursor:pointer}
+button:active,.btn:active{transform:translate(3px,3px);box-shadow:none}
+button[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.go{background:var(--teal);color:var(--teal-ink);border-color:var(--teal-ink);box-shadow:3px 3px 0 #0b4a40}
+@media (hover:hover){
+  button:hover,.btn:hover,select:hover{border-color:var(--teal);color:var(--teal)}
+  .go:hover{background:var(--teal-ink);color:var(--teal);border-color:var(--teal)}
+}
+button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wide{width:100%}
+.say{font-size:13px;color:var(--teal);line-height:1.45;min-height:1.4em;overflow-wrap:break-word}
+.say.bad{color:var(--bad)}
+#sendmsg:empty,#copymsg:empty{min-height:0}
+.say.wait::after{content:"\2588";margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.5;overflow-wrap:break-word}
+.hint a{color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+.hint.lede{font-size:14px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:14px}
+.sec>*+*{margin-top:10px}
+.sec h2{margin:0;font:400 13px/1.3 var(--display);letter-spacing:.13em;text-transform:uppercase;color:var(--teal)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+textarea{display:block;width:100%;min-height:64px;background:var(--field);color:var(--ink);border:2px solid var(--edge);border-radius:0;padding:10px;font:16px/1.35 var(--mono);resize:vertical}
+textarea::placeholder{color:#6f7883}
+.stage{position:relative}
+#view{display:block;width:100%;height:62vw;max-height:340px;border:1px solid var(--line);border-radius:0;background:var(--bg)}
+#hud{position:absolute;left:8px;right:8px;top:6px;font:12px/1.4 var(--mono);color:var(--ink);text-shadow:0 1px 2px #000;pointer-events:none}
+.knob>*+*{margin-top:2px}
+.knob label{display:flex;justify-content:space-between;align-items:baseline;font:400 13px/1.3 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.knob label span{font:12px var(--mono);color:var(--muted);letter-spacing:0;text-transform:none;text-align:right;margin-left:8px}
+input[type=range]{display:block;width:100%;margin:6px 0;accent-color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child{text-align:left}
+thead th{font:400 10.5px/1.3 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stale{opacity:.4}
+#qr{width:180px;max-width:60%;margin:0 auto}
+#qr svg{display:block;width:100%;height:auto}
+#link{display:block;font:11px/1.4 var(--mono);color:var(--teal);word-break:break-all}
+ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+#load{min-height:1.4em}
+body:not(.ready) .needs{opacity:.45;pointer-events:none}
+.tabs{align-items:stretch}
+#sendbox>*+*,#linkbox>*+*{margin-top:10px}
+/* Save: Send, then the link, then Download, each its own group under a thin line. No line above the first group
+   shown, and none between "no link" and the Download hint (they go together). */
+.alt{border-top:1px solid var(--line);padding-top:14px}
+.sec>#sendbox[hidden]+.alt,.sec>#sendbox[hidden]+[hidden]+.alt,.sec>#sendbox[hidden]+[hidden]+[hidden]+.alt,#nolink:not([hidden])+.alt{border-top:0;padding-top:0}
+.tab{white-space:normal;font-size:12px;line-height:1.3}
+#play{flex:0 0 92px}
+.tab[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:rgba(55,224,200,.1);box-shadow:3px 3px 0 #0b4a40}
+.foot{margin-top:26px;border-top:1px solid var(--line);padding-top:14px;text-align:center;font-size:11.5px}
+body.build .motions-only,body:not(.build) .build-only{display:none!important}
+@media (prefers-reduced-motion:reduce){.creature{animation:none}}
+</style>
+<script>
+// The page loads its files relative to its own URL, so .../sim without the last slash would look in the wrong folder.
+if (!/\/$/.test(location.pathname) && !/\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
+<script src="vendor/qrcode-generator-1.4.4/qrcode.js"></script>
+</head><body>
+<div class=wrap>
+ <div class=head><div class=creature aria-hidden=true></div><h1 class=ttl>GrowBot walk sim</h1></div>
+ <div class="hint lede">Watch how GrowBot moves in a simulator, or build your own walk and try it on your robot. Nothing here is uploaded.</div>
+ <div id=load class=say aria-live=polite></div>
+
+ <div class="row tabs needs" role=group aria-label="part of the page">
+  <button id=tabmotions class=tab aria-pressed=true>Current GrowBot motions</button>
+  <button id=tabbuild class=tab aria-pressed=false>Build your own walk</button>
+ </div>
+
+ <div class="sec needs">
+  <select id=move class="wide motions-only" aria-label="move to watch">
+   <option value=forward>Forward walk</option>
+   <option value=forward-no-gyro>Forward walk, phone with no gyro</option>
+   <option value=spin-right>Spin right</option>
+   <option value=spin-left>Spin left</option>
+   <option value=backward>Backward walk</option>
+   <option value=escape-right>Escape spin right</option>
+   <option value=escape-left>Escape spin left</option>
+  </select>
+  <div class="say build-only">For now you can build screen-forward walks only.</div>
+  <div class=stage><canvas id=view aria-label="the robot in the simulator"></canvas><div id=hud aria-live=off></div></div>
+  <div class=hint><span id=legend class=build-only>See-through robot: the stock walk, on the same floor, drawn beside yours. </span>Drag sideways to turn the view.</div>
+  <div class=row><button id=play>Start</button><select id=floor aria-label="floor">
+   <option value=smooth>Smooth (low friction)</option>
+   <option value=carpet>Carpet (high friction)</option>
+  </select></div>
+  <div id=floornote class=hint hidden>Carpet here is a rough guess: a soft, grippy floor, not measured on real carpet.</div>
+  <div id=watchmsg class=say aria-live=polite></div>
+ </div>
+
+ <div class="sec needs build-only">
+  <h2>Your rhythm</h2>
+  <div class=knob><label for=tempo>Tempo <span id=tempov></span></label>
+   <input type=range id=tempo min=0.2 max=1.65 step=0.05 value=1>
+   <div class=hint>How fast the legs step.</div></div>
+  <div class=knob><label for=stride>Stride <span id=stridev></span></label>
+   <input type=range id=stride min=0.05 max=1.75 step=0.05 value=1>
+   <div class=hint>How far the legs swing.</div></div>
+  <div class=knob><label for=stance>Stance <span id=stancev></span></label>
+   <input type=range id=stance min=0.05 max=1.2 step=0.05 value=1>
+   <div class=hint>How far the legs lean.</div></div>
+  <button id=reset class=wide>Back to the stock rhythm</button>
+  <div id=wlabel class=say aria-live=polite></div>
+  <div id=trainednote class=hint hidden>Moving a knob drops the learned part of the loaded walk: it was trained for its own rhythm.</div>
+  <div id=knobmsg class=say aria-live=polite></div>
+ </div>
+
+ <div class="sec needs build-only">
+  <h2>Score</h2>
+  <div class=hint>30 tries of 10 seconds each, your walk beside the stock walk. Score always uses the smooth floor, the one the kit's own tests check. Pick Carpet above to watch your walk on a grippier floor.</div>
+  <button id=score class="wide go">Score my walk</button>
+  <table id=scoretable hidden><thead><tr><th>Walk</th><th>cm per 10 s</th><th>Falls</th><th>Drift cm</th></tr></thead><tbody id=scorebody></tbody></table>
+  <div id=scoremsg class=say aria-live=polite></div>
+ </div>
+
+ <div class="sec needs build-only">
+  <h2>Load a walk</h2>
+  <div class=hint>A my-walk.json from your AI agent, or a Try my walk link.</div>
+  <div class=hint>Train one with your AI agent: <a href="https://github.com/britcruise9/GrowBot/blob/main/AGENTS.md" target="_blank" rel="noopener">read the guide</a>.</div>
+  <label class="btn wide" for=file>Pick a file</label>
+  <input type=file id=file class=vh accept=".json,application/json" aria-label="walk file">
+  <textarea id=paste placeholder="or paste my-walk.json, or a Try my walk link" autocomplete=off autocapitalize=off spellcheck=false aria-label="paste a walk"></textarea>
+  <button id=pastego class=wide>Load the pasted walk</button>
+  <div id=loadmsg class=say aria-live=polite></div>
+ </div>
+
+ <div class="sec needs build-only">
+  <h2>Save and try it on your robot</h2>
+  <div id=sendbox hidden>
+   <div class=hint>On the robot's own phone? Send your walk straight to the GrowBot app. It stays on this phone.</div>
+   <button id=send class="wide go">Send to GrowBot</button>
+   <div id=sendnow class=hint></div>
+   <div id=sendmsg class=say aria-live=polite></div>
+   <button id=unsend class=wide hidden>Reset to stock walk</button>
+  </div>
+  <div id=linkbox class=alt hidden>
+   <div class=hint>Or open this link on the robot's phone. It carries the rhythm, so no file is needed.</div>
+   <div id=qr></div>
+   <a id=link target=_blank rel=noopener></a>
+   <button id=copy class=wide>Copy the link</button>
+   <div id=copymsg class=say aria-live=polite></div>
+   <ol>
+    <li>Close the GrowBot tab on the robot's phone.</li>
+    <li>Scan the code with that phone, or send it the link.</li>
+    <li>Connect, do the leg check, then run it 3 times beside the stock walk.</li>
+   </ol>
+  </div>
+  <div id=nolink class="hint alt" hidden>This walk has a learned part, so it has no link. Send the file to the robot's phone and pick it on the Try my walk page.</div>
+  <div class="hint alt">Or save it as a file: pick it on the robot's Try my walk page, or give it to your AI agent.</div>
+  <button id=save class="wide go">Download my-walk.json</button>
+ </div>
+
+ <div class="hint foot">Physics: MuJoCo 4.0.1 (Apache 2.0). 3D: three.js r170 (MIT). QR code: qrcode-generator 1.4.4 (MIT).</div>
+</div>
+<script>
+// A browser without modules, WebAssembly or newer syntax cannot run the sim: say so instead of a blank page.
+(function () {
+  var ok = typeof WebAssembly === 'object' && 'noModule' in document.createElement('script');
+  try { new Function('var a = {}; return a?.b ?? 1;'); } catch (e) { ok = false; }
+  if (!ok) { var el = document.getElementById('load'); el.className = 'say bad'; el.textContent = 'This page needs a newer browser.'; }
+})();
+</script>
+<script type=module src="app.mjs"></script>
+</body></html>

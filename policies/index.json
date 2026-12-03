@@ -1,0 +1,86 @@
+{
+  "format": "growbot-policies/1",
+  "body_id": "growbot-85mm-2leg",
+  "policies": [
+    {
+      "role": "forward",
+      "file": "forward.json",
+      "id": "growbot-seed-first4-0930-walk_fwd",
+      "sha256": "1ad9c42e06a064f1169b4a779c7d94e24ace4adbc64d73da68740dc1e27d5685",
+      "url": "https://growbot.dev/policies/forward-0930/walk_fwd.json",
+      "contract": "residual-v1",
+      "body_sha256": "b7f7b6e7d8621d673936b6ee11838c7ad2156dbc18ce6ec01e60058d4506e2ea",
+      "wiring_confirmed": true,
+      "trained_on": "sim, stock body (body.xml)",
+      "trainer": "Codex, 09-30, seed-first rhythm plus a 4 degree correction",
+      "credit": ""
+    },
+    {
+      "role": "forward-no-gyro",
+      "file": "forward-no-gyro.json",
+      "id": "growbot-optional-gyro-v1-specialist",
+      "sha256": "aa136d27272e63452068883cb9578026fd167e4ee472054a672863ead14b3b45",
+      "url": "https://growbot.dev/optional-gyro-bench/specialist.json",
+      "contract": "no-gyro-39",
+      "body_sha256": "b7f7b6e7d8621d673936b6ee11838c7ad2156dbc18ce6ec01e60058d4506e2ea",
+      "wiring_confirmed": true,
+      "trained_on": "sim, stock body (body.xml)",
+      "trainer": "Codex, 10-01, optional gyro",
+      "credit": ""
+    },
+    {
+      "role": "spin-right",
+      "file": "spin-right.json",
+      "id": "growbot-adaptive-spin-r3-1004-sweep-controlled-cw-0",
+      "sha256": "ca510c4eeba5cee6fc6213a0537931e5e087901e9fc06a37c791321cf64fa337",
+      "url": "https://growbot.dev/policies/normal-spin-1005/cw.json",
+      "contract": "spin-r3",
+      "body_sha256": "b7f7b6e7d8621d673936b6ee11838c7ad2156dbc18ce6ec01e60058d4506e2ea",
+      "wiring_confirmed": true,
+      "trained_on": "sim, stock body (body.xml)",
+      "trainer": "Claude, 10-04, R3 on the Codex env",
+      "credit": ""
+    },
+    {
+      "role": "spin-left",
+      "file": "spin-left.json",
+      "id": "growbot-adaptive-spin-r3-1004-sweep-controlled-ccw-0",
+      "sha256": "ac6a19eb1b7be0b77aa97225029d8697519f5eb46c3be9b6a5f57492ada60441",
+      "url": "https://growbot.dev/policies/normal-spin-1005/ccw.json",
+      "contract": "spin-r3",
+      "body_sha256": "b7f7b6e7d8621d673936b6ee11838c7ad2156dbc18ce6ec01e60058d4506e2ea",
+      "wiring_confirmed": true,
+      "trained_on": "sim, stock body (body.xml)",
+      "trainer": "Claude, 10-04, R3 on the Codex env",
+      "credit": ""
+    },
+    {
+      "role": "backward",
+      "file": "backward.json",
+      "id": null,
+      "sha256": "ed76c0afafc26b3df2b3b028ad11a0cae7c82a70aab3154c90caa378fef63d57",
+      "url": "https://growbot.dev/policy_drrma.json",
+      "contract": "legacy-80",
+      "body_sha256": null,
+      "note": "legacy-80 policy trained on an older body; not verified for this one",
+      "wiring_confirmed": false,
+      "trained_on": "sim, older 65.8 mm body",
+      "trainer": "Harsh, DR-RMA notebook",
+      "credit": "Harsh"
+    },
+    {
+      "role": "escape-spin",
+      "file": "escape-spin.json",
+      "id": null,
+      "sha256": "566d7e6fc9e97e58fe993e9ac80c9da5919cb1bc0d3752a54062a39cf72bba9a",
+      "url": "https://growbot.dev/policies/spin-v4-0911.json",
+      "contract": "legacy-80",
+      "body_sha256": null,
+      "note": "legacy-80 policy trained on an older body; not verified for this one",
+      "wiring_confirmed": true,
+      "trained_on": "sim, Olie body",
+      "trainer": "Harsh, v4 notebook",
+      "credit": "Harsh"
+    }
+  ]
+}

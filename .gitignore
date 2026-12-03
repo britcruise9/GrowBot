@@ -31,3 +31,11 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Training kit: runs, your own walks and checkpoints stay local
+runs/
+my-walk*.json
+my-walk-qr.svg
+# PPO checkpoints, if train/ppo.py is pointed at a folder outside runs/
+checkpoint.zip
+model.zip

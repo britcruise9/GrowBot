@@ -1,0 +1,16 @@
+# Hashed files keep their exact bytes on every OS (no line-ending changes).
+body/** -text
+policies/** -text
+train/ref/** -text
+train/policy-residual.mjs -text
+train/parity.mjs -text
+train/canon.py -text
+train/canon.mjs -text
+train/tools/golden_replay.py -text
+train/tools/canon_cli.mjs -text
+train/tools/make_golden.mjs -text
+train/seed-link.mjs -text
+train/tools/seed_link_cli.mjs -text
+# The web sim: vendored files are pinned by hash (sim/vendor/pins.json), episodes.json by sim/make_episodes.py --check.
+sim/vendor/** -text
+sim/episodes.json -text

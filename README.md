@@ -12,11 +12,15 @@ Try it at [growbot.dev](https://growbot.dev) · [Launch video](https://www.youtu
 | **[app/](app/)** | A read-only copy of browser code growbot.dev serves, including remembered images ([visual-memory.js](app/v3/visual-memory.js)). For reading and borrowing. The full app needs the GrowBot server, which is not in this repo, but you can [run it on localhost](#run-it-on-localhost) with a local model. |
 | **[firmware/](firmware/)** | The chip software for the Pico 2 W. The same files the build guide installs. |
 | **[policy/](policy/)** | Walk policies and a forward model: runners, weights, training exports. |
+| **[policies/](policies/)** | The six moves the robot runs today, byte for byte the files growbot.dev serves. |
+| **[train/](train/)** | The walk kit: check, tune, train and score a walk with `gb.py`. |
+| **[body/](body/stock/)** | The stock body: its wiring (`body.json`) and its sim body (`body.xml`). |
+| **[sim/](sim/)** | The walk sim behind [growbot.dev/walk](https://growbot.dev/walk). |
 | **[ports/](ports/)** | GrowBot on other machines. First up: a robot lawnmower. |
 | **[hardware/](hardware/)** | Body STLs to print, and a paper cutout template if you have no printer. |
 | **[agent-harness/](agent-harness/)** | Run your own model as the mind, from a terminal, no account. |
 
-The docs: [BUILD.md](BUILD.md) builds the body, [BOM.md](BOM.md) lists the parts, [PORTING.md](PORTING.md) puts the brain in your own robot, [CONTRIBUTING.md](CONTRIBUTING.md) says how to send changes.
+The docs: [BUILD.md](BUILD.md) builds the body, [BOM.md](BOM.md) lists the parts, [PORTING.md](PORTING.md) puts the brain in your own robot, [AGENTS.md](AGENTS.md) changes the walk with your AI agent, [CONTRIBUTING.md](CONTRIBUTING.md) says how to send changes.
 
 ## Build and run
 
@@ -26,6 +30,30 @@ The docs: [BUILD.md](BUILD.md) builds the body, [BOM.md](BOM.md) lists the parts
 Building your own robot, with wheels, more motors or another board? Read [growbot.dev/body-docs.html](https://growbot.dev/body-docs.html). Want your own AI to drive a GrowBot? Read [growbot.dev/agent-docs.html](https://growbot.dev/agent-docs.html).
 
 The hosted brain is a free preview running on AI models that cost me money. You can buy credits in the app, bring your own OpenRouter key, or [run a model on your own computer](https://growbot.dev/local-brain.html).
+
+## What it runs
+
+The robot runs six moves. They are in [policies/](policies/), listed with their sha256 in [policies/index.json](policies/index.json).
+
+| Move | File | Made by | Made for |
+|---|---|---|---|
+| Forward walk | [forward.json](policies/forward.json) | Codex, 09-30: a rhythm plus a 4 degree learned correction | the stock body (`b7f7b6e7`) |
+| Forward walk, phone with no gyro | [forward-no-gyro.json](policies/forward-no-gyro.json) | Codex, 10-01 | the stock body (`b7f7b6e7`) |
+| Spin right | [spin-right.json](policies/spin-right.json) | Claude, 10-04 | the stock body (`b7f7b6e7`) |
+| Spin left | [spin-left.json](policies/spin-left.json) | Claude, 10-04 | the stock body (`b7f7b6e7`) |
+| Backward walk | [backward.json](policies/backward.json) | Harsh Dadwal ([bhookhakela](https://github.com/bhookhakela)), DR-RMA | an older body. Not checked on this one |
+| Escape spin | [escape-spin.json](policies/escape-spin.json) | Harsh Dadwal ([bhookhakela](https://github.com/bhookhakela)), v4 | an older body. Rewired for this one and bench-checked 09-30 |
+
+The stock body is [body/stock/](body/stock/). Every walk the kit makes is stamped with the hash of its body (the stock body's starts with `b7f7b6e7`).
+
+## Change the walk
+
+Make your GrowBot walk slower, faster, further or steadier, or walk well again after you change the body. Two ways, both end with one file, `my-walk.json`, that you run on your robot with [Try my walk](https://growbot.dev/tester/mywalk.html).
+
+- **In your browser:** [growbot.dev/walk](https://growbot.dev/walk). Move three knobs (tempo, stride, stance), watch it walk in a simulator and score it beside the stock walk. Nothing to install.
+- **With your AI agent:** tell Claude Code, Codex, Cursor or another coding agent: "Make my GrowBot walk slower with shorter steps. Follow AGENTS.md in github.com/britcruise9/GrowBot." [AGENTS.md](AGENTS.md) takes it from setup to the file: try the knobs first, train only if they cannot reach the goal. Everything runs on your computer. Nothing is uploaded.
+
+Test a new walk on a soft floor, and keep a hand close the first time.
 
 ## Run it on localhost
 
@@ -58,7 +86,8 @@ V0 learned to walk from scratch on a Pi, wired sensor by sensor over a year. It 
 
 ## License
 
-- **Code**, including app/ and firmware/: [PolyForm Noncommercial 1.0.0](LICENSE). Use it, change it, share it, just not commercially. Commercial licence: info@growbot.dev
+- **Code**, including app/, firmware/, train/ and sim/: [PolyForm Noncommercial 1.0.0](LICENSE). Use it, change it, share it, just not commercially. Commercial licence: info@growbot.dev
+- **The libraries in [sim/vendor/](sim/vendor/README.md)** (MuJoCo, three.js, qrcode-generator) keep their own licences: Apache 2.0 and MIT.
 - **Hardware and docs**: [CC BY-NC 4.0](hardware/LICENSE.md), credit Art of the Problem.
 
 Made by [Art of the Problem](https://www.youtube.com/@ArtOfTheProblem).

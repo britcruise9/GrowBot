@@ -1,0 +1,8 @@
+{
+ "sim/vendor/mujoco-4.0.1/mujoco.js": "6ab204c4c51d0a5f68a5c96e56f607314551b7b1e2770603d84c7a1318e70070",
+ "sim/vendor/mujoco-4.0.1/mujoco.wasm": "904645316cfe464162473b063550e9c0f5c15e06fba77a7b9dd6fdd1c47b3f7c",
+ "sim/vendor/mujoco-4.0.1/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+ "sim/vendor/three-0.170.0/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+ "sim/vendor/three-0.170.0/LICENSE": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+ "sim/vendor/qrcode-generator-1.4.4/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
+}

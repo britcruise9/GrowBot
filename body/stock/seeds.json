@@ -1,0 +1,14 @@
+{
+  "format": "growbot-seeds/1",
+  "body_id": "growbot-85mm-2leg",
+  "seeds": {
+    "forward": {"mode": "stroke", "hz": 1.80969723562966, "amplitude": 14, "height": 55, "duty": 0.5, "dir": 1},
+    "spin_right": {"mode": "rhythm", "hz": 1.35, "amplitude": 20, "height": 12, "phase": 270, "dir": 1},
+    "spin_left": {"mode": "rhythm", "hz": 1.35, "amplitude": 20, "height": 12, "phase": 90, "dir": 1}
+  },
+  "from": {
+    "forward": {"file": "policies/forward.json", "sha256": "1ad9c42e06a064f1169b4a779c7d94e24ace4adbc64d73da68740dc1e27d5685"},
+    "spin_right": {"file": "policies/spin-right.json", "sha256": "ca510c4eeba5cee6fc6213a0537931e5e087901e9fc06a37c791321cf64fa337"},
+    "spin_left": {"file": "policies/spin-left.json", "sha256": "ac6a19eb1b7be0b77aa97225029d8697519f5eb46c3be9b6a5f57492ada60441"}
+  }
+}

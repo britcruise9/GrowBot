@@ -9,6 +9,7 @@ Thanks for wanting to help build GrowBot. This project runs on a small amount of
 - Open an issue before starting anything big, so we don't both build the same thing or head in a direction that won't merge.
 - Be kind and specific in reviews. "This breaks on an empty list at line 42" helps. "Fix this" does not.
 - `app/` is a read-only copy of the live app and gets replaced on every snapshot, so a PR against it can't be merged as is. A PR here is fine as a way to show the change; I'll make it at the source, credit you and close the PR when it is live. An issue or a Discord post works too.
+- The walk kit (`train/`, `sim/`, `body/` and `AGENTS.md`) takes PRs as they are. Run `python train/gb.py check` first: every line must say PASS. `body/stock/` and `policies/` are byte copies of what the robot runs, pinned by that check, so they change only when the robot does. A new body goes in its own folder (`python train/gb.py body new NAME`).
 
 ## Licensing your contribution
 

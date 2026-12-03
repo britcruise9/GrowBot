@@ -1,0 +1,48 @@
+{
+  "format": "growbot-body/1",
+  "id": "growbot-85mm-2leg",
+  "name": "two-leg desk walker (85mm)",
+  "capabilities": {
+    "channels": [
+      {"id": "left", "wire": "l", "mode": "angle", "min": 0, "max": 180, "neutral": 90, "band": [0, 180]},
+      {"id": "right", "wire": "r", "mode": "angle", "min": 0, "max": 180, "neutral": 90, "band": [0, 180]}
+    ],
+    "verbs": [
+      {"v": "forward", "kind": "policy", "motion": true, "args": {"meters": {"type": "number", "min": 0.05, "max": 2}}},
+      {"v": "turn", "kind": "policy", "motion": true, "args": {"degrees": {"type": "number", "min": -180, "max": 180}}},
+      {"v": "gesture", "kind": "atomic", "motion": true, "args": {"name": {"type": "enum", "values": ["wiggle", "bow", "sway"]}}},
+      {"v": "stop", "kind": "atomic", "motion": false, "args": {}}
+    ],
+    "limits": {"max_gesture_ms": 3000}
+  },
+  "wiring": {
+    "contract": "residual-v1",
+    "phone_mount": {"phone_x": "-Y", "phone_y": "+X", "phone_z": "+Z"},
+    "phone_to_body": {
+      "gyro": {"from": "rotationRate", "axes": ["beta", "-alpha", "gamma"], "in": "deg/s", "out": "rad/s"},
+      "acc": {"from": "accelerationIncludingGravity", "axes": ["y", "-x", "z"], "times": "gravity_sign", "unit": "m/s2"},
+      "gravity_sign": {"values": [1, -1], "from": "orientation", "agree_samples": 5, "cos_min": 0.8}
+    },
+    "legs": [
+      {"output": 0, "channel": "left", "wire": "l", "side": "-Y", "sim_actuator": "servo_left", "sim_joint": "joint_left"},
+      {"output": 1, "channel": "right", "wire": "r", "side": "+Y", "sim_actuator": "servo_right", "sim_joint": "joint_right"}
+    ],
+    "servo": {"neutral": 90, "sign": [-1, -1], "gain": 0.99, "round": "half_up", "clamp": [0, 180], "trim_max": 45},
+    "servo_to_joint_sign": [-1, 1],
+    "positive_joint": "tip toward battery end",
+    "leg_check": {"lr": [130, 50], "joint_deg": [-40, -40]},
+    "control_hz": 25,
+    "hist": 3,
+    "timing": {"prep_s": 1.2, "ramp_s": 0.7, "gap_ms": 250, "sample_age_ms": 250, "deadman_ms": 500},
+    "guards": {
+      "after_ms": 1000,
+      "tip": {"ticks": 5, "tilt_over": 115, "tilt_under": 15, "tilt_under_if_start": 20, "side_over_deg": 55},
+      "grab": {"ticks": 6, "linear_over": 11},
+      "end": {"tip_ticks_min": 1, "side_over_sin": 0.819},
+      "cooldown_ms": 4000,
+      "gravity_min": 0.01,
+      "trims_change": "stop"
+    },
+    "sim_xml": {"file": "body.xml", "sha256": "be78eac1774075c30558dcb611b18fc1be57bb14624046cd43de871b4e53dd82"}
+  }
+}

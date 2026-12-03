@@ -1,0 +1,16 @@
+# GrowBot walk trainer. Works on Python 3.11 and 3.12 (mujoco 4.0.1 needs 3.11 or newer;
+# numpy 2.0.2 has no Python 3.13 build). Make the venv one of these two ways (AGENTS.md step 1):
+#   uv venv --seed --python 3.11 .venv     (--seed puts pip in the venv)
+#   python3.11 -m venv .venv
+# then install the same way for both:
+#   .venv/bin/python -m pip install -r train/requirements.txt
+# Linux: install the CPU-only torch first, or pip also downloads about 3 GB of GPU libraries:
+#   .venv/bin/python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+# Windows: use .venv\Scripts\python. train/ppo.py starts its workers with 'spawn', the only way Windows has.
+mujoco==4.0.1
+numpy==2.0.2
+gymnasium==1.1.1
+stable-baselines3==2.7.1
+torch==2.8.0
+# Draws the phone QR code in the terminal (gb.py qr). Pure Python; on Windows it also pulls in colorama.
+qrcode==8.2
