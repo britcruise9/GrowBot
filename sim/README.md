@@ -54,9 +54,12 @@ Any static server works if it serves `.mjs` as JavaScript and the kit folder as 
   forward-walk only.
 - **Knobs.** Tempo, stride and stance multiply the stock rhythm exactly like `gb.py tune --tempo --stride --stance`.
   Push time (duty) stays at 1. Moving a knob always makes a rhythm-only walk (a zero correction), as `tune` does.
+  Letting go of a slider starts the sim over on the new rhythm (no need to scroll back up to Start).
 - **Score.** The first 30 bench-floor episodes of `gb.py eval` (the same 30 `gb.py tune` runs), your walk beside the
   live stock walk, with `gb.py eval`'s paired comparison and its "clear difference" rule.
-- **Load.** A `my-walk.json` (the rules of `train/parity.mjs walk` plus the live Try my walk page's size limits and task
+- **Train or load.** A button copies a short prompt for any AI helper (it points the helper at `AGENTS.md` and works
+  for coding agents and chat windows alike), and a link opens the README's "Change the walk". Below a thin line: a
+  `my-walk.json` (the rules of `train/parity.mjs walk` plus the live Try my walk page's size limits and task
   rule, stock body only) or a Try my walk link (read by `train/seed-link.mjs`). A loaded walk's numbers are where the
   knobs start, push time included.
 - **Save.** `my-walk.json` (the file `gb.py tune` writes, with `train.how` "web sim"), and for a rhythm-only walk the

@@ -327,7 +327,7 @@ function setKnobs(k, from) {
     var probs = doorProblems(walk.contract.seed);
     if (probs.length) {
       labelKnobs(walk.contract.seed); say('knobmsg', probs.join(' '), 'bad');
-      say('wlabel', 'Your walk stays as it was until the knobs are in range.', '');
+      say('wlabel', 'Your walk stays as it was until the sliders are in range.', '');
       $('save').disabled = true; $('linkbox').hidden = true; $('nolink').hidden = true;
       paintSend();
       return false;
@@ -348,7 +348,7 @@ function setMine(m) {
   var c = mine.walk.contract.seed, link = seedLink(mine.walk), trained = !rhythmOnly(mine.walk);
   if (mine.from !== 'knobs') knobs = knobsOf(mine.walk);
   $('wlabel').textContent = mine.from === 'knobs'
-    ? (isStock(knobs) ? 'Your walk is the stock rhythm. Move a knob to change it.' : 'Your walk: the stock rhythm times your knobs.')
+    ? (isStock(knobs) ? 'Starting from the stock rhythm. Move a slider to change it.' : 'Your walk: the stock rhythm times your sliders.')
     : 'Loaded a walk for ' + K.B.json.name + (trained ? ', with a learned part.' : ', rhythm only.');
   $('trainednote').hidden = !trained;
   $('nolink').textContent = trained
@@ -357,7 +357,7 @@ function setMine(m) {
   $('save').disabled = false;
   $('linkbox').hidden = !link;
   $('nolink').hidden = !!link;
-  if (link) { $('link').href = link; $('link').textContent = link; qr(link); }
+  if (link) { $('link').href = link; $('link').textContent = link; $('link').hidden = true; qr(link); }   // shown only if Copy fails
   scoreStale();
   say('sendmsg', '', ''); paintSend();
   if (mode === 'build' && K.sim && view) startWatch();
@@ -378,6 +378,14 @@ function onKnob(e) {
   clearTimeout(knobTimer);
   knobTimer = setTimeout(function () { setKnobs(k, 'knobs'); }, 250);
 }
+// Letting go of a slider (its change event): the walk is made at once, without the 250 ms wait, and setMine starts
+// the sim over on it, so there is no need to scroll back up to Start. Build part only (the sliders live there).
+function onKnobDone(e) {
+  var k = Object.assign({}, knobs);
+  k[e.target.id] = Number(e.target.value);
+  clearTimeout(knobTimer);
+  setKnobs(k, 'knobs');
+}
 
 // A link's door-bound refusals say which number is wrong; anything else means the link was cut or changed.
 function linkProblem(e) {
@@ -396,7 +404,7 @@ function loadText(t, bytes) {
     if (K.B.sha256.indexOf(pay.body_sha) !== 0) return say('loadmsg', 'Not loaded: this link is for another body, and the web sim only has the stock body.', 'bad');
     return seedWalk(pay, K.B).then(function (walk) {
       var b = new TextEncoder().encode(walkText(walk));
-      return sha(b).then(function (h) { setMine({ walk: walk, sha: h, bytes: b, from: 'link' }); say('loadmsg', 'Loaded the link onto the knobs.', ''); });
+      return sha(b).then(function (h) { setMine({ walk: walk, sha: h, bytes: b, from: 'link' }); say('loadmsg', 'Loaded the link onto the sliders.', ''); });
     });
   }
   var walk;
@@ -426,6 +434,45 @@ function qr(url) {
   for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + 2) + ' ' + (r + 2) + 'h1v1h-1z';
   $('qr').innerHTML = '<svg viewBox="0 0 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="QR code of the link">' +
     '<rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+
+// ---------------------------------------------------------------- copy to the clipboard
+
+// Resolves once the text is on the clipboard, rejects when the browser would not take it (the caller then shows the
+// text to copy by hand). Without navigator.clipboard (an http page, an older browser) it tries the old copy command,
+// still inside the click.
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(t).catch(function () { return execCopy(t); });
+  }
+  return execCopy(t);
+}
+function execCopy(t) {
+  var ta = document.createElement('textarea'), ok = false;
+  ta.value = t; ta.readOnly = true;
+  ta.style.cssText = 'position:fixed;top:0;left:-9999px;font-size:16px';
+  document.body.appendChild(ta);
+  try { ta.select(); ta.setSelectionRange(0, t.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok ? Promise.resolve() : Promise.reject(Error('copy refused'));
+}
+
+// Copy instructions for your AI helper: the button says Copied for a moment. If the browser will not copy, the
+// text shows, selected, to copy by hand.
+var copyAiTimer = 0, copyAiLabel = '';
+function copyAi() {
+  var b = $('copyai'), t = $('aitext');
+  if (!copyAiLabel) copyAiLabel = b.textContent;
+  copyText(t.value).then(function () {
+    say('copyaimsg', '', '');
+    b.textContent = 'Copied'; b.classList.add('done');
+    clearTimeout(copyAiTimer);
+    copyAiTimer = setTimeout(function () { b.textContent = copyAiLabel; b.classList.remove('done'); }, 1600);
+  }, function () {
+    t.hidden = false;
+    try { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); } catch (e) { /* the text is shown either way */ }
+    say('copyaimsg', 'Could not copy. Select the text above and copy it.', 'bad');
+  });
 }
 
 // ---------------------------------------------------------------- Send to GrowBot
@@ -559,7 +606,7 @@ function wire() {
   setMode(location.hash === '#build' ? 'build' : 'motions');
   $('tabmotions').addEventListener('click', function () { pickMode('motions'); });
   $('tabbuild').addEventListener('click', function () { pickMode('build'); });
-  ['tempo', 'stride', 'stance'].forEach(function (k) { $(k).addEventListener('input', onKnob); });
+  ['tempo', 'stride', 'stance'].forEach(function (k) { $(k).addEventListener('input', onKnob); $(k).addEventListener('change', onKnobDone); });
   $('reset').addEventListener('click', function () {
     clearTimeout(knobTimer);
     ['tempo', 'stride', 'stance'].forEach(function (k) { $(k).value = 1; });
@@ -576,12 +623,19 @@ function wire() {
     $('file').value = '';
   });
   $('pastego').addEventListener('click', function () { loadText($('paste').value); });
+  $('paste').addEventListener('keydown', function (e) {   // one line: Enter loads (Shift+Enter still makes a new line)
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); loadText($('paste').value); }
+  });
+  $('copyai').addEventListener('click', copyAi);
   $('save').addEventListener('click', download);
   $('send').addEventListener('click', sendWalk);
   $('unsend').addEventListener('click', unsend);
   window.addEventListener('storage', function () { if (app) paintSend(); });   // Try my walk or another tab changed it
   $('copy').addEventListener('click', function () {
-    navigator.clipboard.writeText($('link').href).then(function () { say('copymsg', 'Link copied.', ''); }, function () { say('copymsg', 'Could not copy. Press and hold the link instead.', 'bad'); });
+    copyText($('link').href).then(function () { say('copymsg', 'Link copied.', ''); }, function () {
+      $('link').hidden = false;   // the link text is hidden until it is needed
+      say('copymsg', 'Could not copy. Press and hold the link instead.', 'bad');
+    });
   });
 }
 
